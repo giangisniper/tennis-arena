@@ -1,0 +1,124 @@
+import { buildCurve, type PlanCurve } from '@/domain/venue/curve'
+import type { VenueDefinition } from '@/domain/venue/definition'
+import type { LayoutSpec } from '@/domain/venue/layout-spec'
+import { MeshBuilder } from '../mesh-builder'
+import { RingSampler, ringParameters } from '../ring'
+import { tierGeometries, type TierGeometry } from '../tiers'
+
+/** Which part of the venue a piece of geometry belongs to; the roof group is toggled by the HUD. */
+export type ArchGroup = 'court' | 'bowl' | 'boxes' | 'shell' | 'roof'
+
+export type MaterialKey =
+  | 'courtSurface'
+  | 'courtApron'
+  | 'courtLine'
+  | 'net'
+  | 'netTape'
+  | 'ledBoard'
+  | 'tread'
+  | 'riser'
+  | 'aisle'
+  | 'deck'
+  | 'wall'
+  | 'structure'
+  | 'shell'
+  | 'shellRib'
+  | 'steel'
+  | 'rail'
+  | 'neon'
+  | 'trimVip'
+  | 'trimSponsor'
+  | 'portalGlow'
+  | 'light'
+  | 'ground'
+
+/** Architecture that hides seats behind it. Rails, trims, lights and the roof do not. */
+const OCCLUDING: ReadonlySet<MaterialKey> = new Set([
+  'courtApron',
+  'tread',
+  'riser',
+  'aisle',
+  'deck',
+  'wall',
+  'structure',
+  'shell',
+  'shellRib',
+])
+
+export interface ArchPart {
+  readonly key: string
+  readonly group: ArchGroup
+  readonly material: MaterialKey
+  readonly positions: Float32Array
+  readonly occluder: boolean
+  readonly triangles: number
+}
+
+export type ArchitectureDetail = 'high' | 'medium' | 'low'
+
+/** Shared state while the architecture is built. */
+export class PartSet {
+  private readonly builders = new Map<
+    string,
+    { group: ArchGroup; builder: MeshBuilder; material: MaterialKey }
+  >()
+
+  get(group: ArchGroup, material: MaterialKey): MeshBuilder {
+    const key = `${group}:${material}`
+    let entry = this.builders.get(key)
+    if (!entry) {
+      entry = { group, material, builder: new MeshBuilder() }
+      this.builders.set(key, entry)
+    }
+    return entry.builder
+  }
+
+  toParts(): ArchPart[] {
+    const parts: ArchPart[] = []
+    for (const [key, { group, material, builder }] of this.builders) {
+      if (builder.isEmpty) continue
+      parts.push({
+        key,
+        group,
+        material,
+        positions: builder.toFloat32Array(),
+        occluder: group !== 'roof' && OCCLUDING.has(material),
+        triangles: builder.triangleCount,
+      })
+    }
+    return parts
+  }
+}
+
+export interface ArchitectureContext {
+  readonly venue: VenueDefinition
+  readonly spec: LayoutSpec
+  readonly curve: PlanCurve
+  readonly ring: RingSampler
+  readonly tiers: readonly TierGeometry[]
+  readonly detail: ArchitectureDetail
+  readonly parts: PartSet
+  /** Offset of the inner face of the exterior shell (just beyond the last tier). */
+  readonly shellInner: number
+}
+
+export function createContext(
+  venue: VenueDefinition,
+  spec: LayoutSpec,
+  detail: ArchitectureDetail,
+): ArchitectureContext {
+  const curve = buildCurve({ ...spec.curve, samples: Math.min(spec.curve.samples, 2048) })
+  const tiers = tierGeometries(spec)
+  const last = tiers[tiers.length - 1]
+  const cornerSegments = detail === 'low' ? 12 : detail === 'medium' ? 18 : 24
+  return {
+    venue,
+    spec,
+    curve,
+    ring: new RingSampler(curve, ringParameters(curve, cornerSegments)),
+    tiers,
+    detail,
+    parts: new PartSet(),
+    shellInner: (last?.outer ?? 12) + 2.2,
+  }
+}

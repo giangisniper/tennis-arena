@@ -57,17 +57,29 @@ export function fillSeatColors(
   if (out.length !== source.seatCount * 3) {
     throw new RangeError('Colour buffer must hold three floats per seat.')
   }
-  const table = mode === 'status' ? STATUS_RGB : TIER_RGB
-  for (let i = 0; i < source.seatCount; i++) {
-    const category = seatCategory(source, i, mode)
-    const rgb =
-      category === undefined || (isolate !== null && category !== isolate)
-        ? DIMMED_RGB
-        : (table as ReadonlyMap<string, readonly [number, number, number]>).get(category)!
-    out[i * 3] = rgb[0]
-    out[i * 3 + 1] = rgb[1]
-    out[i * 3 + 2] = rgb[2]
-  }
+  for (let i = 0; i < source.seatCount; i++) writeSeatColor(out, i, source, mode, isolate)
+}
+
+/** Writes one seat's base colour (no hover or selection) into `out` at index * 3. */
+export function writeSeatColor(
+  out: Float32Array,
+  index: number,
+  source: SeatColorSource,
+  mode: ColorMode,
+  isolate: SeatCategory | null = null,
+): void {
+  const table = (mode === 'status' ? STATUS_RGB : TIER_RGB) as ReadonlyMap<
+    string,
+    readonly [number, number, number]
+  >
+  const category = seatCategory(source, index, mode)
+  const rgb =
+    category === undefined || (isolate !== null && category !== isolate)
+      ? DIMMED_RGB
+      : table.get(category)!
+  out[index * 3] = rgb[0]
+  out[index * 3 + 1] = rgb[1]
+  out[index * 3 + 2] = rgb[2]
 }
 
 export interface CategoryCount {
