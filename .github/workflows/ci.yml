@@ -4,6 +4,7 @@ name: CI
 # browsers (end-to-end tests are a local check). Keep it cheap: one job, superseded runs cancelled.
 on:
   push:
+    branches: [main]
   pull_request:
 
 concurrency:
