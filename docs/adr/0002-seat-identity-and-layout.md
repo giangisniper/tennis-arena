@@ -1,6 +1,6 @@
 # ADR 0002: Seat identity, layout and state separation
 
-Status: Accepted (2026-11-04). Implementation starts in M1.
+Status: Accepted (2026-11-04). Implemented in M1; concrete formats in ADR 0007.
 
 ## Context
 

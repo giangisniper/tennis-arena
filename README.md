@@ -10,10 +10,13 @@ venue; more venues are planned later.
 
 ## Status
 
-**Milestone M0 (foundation) is complete. M1 has not started.** This is a private development build:
-local, EUR 0, no backend, no public hosting, no payment of any kind. M0 contains the tooling, the
-layering and "integrity wall" rules, the commerce boundary (types and a dev-only mock, all disabled),
-the guard scripts and the design documentation. There is no 3D stadium yet.
+**M0 (foundation) is merged. M1 (venue contract and seat layout engine) is complete and awaiting
+review. M2 (the 3D stadium) has not started.** This is a private development build: local, EUR 0, no
+backend, no public hosting, no payment of any kind.
+
+M1 adds a platform-neutral engine that generates, validates, serializes and visualizes a stadium's
+virtual seats: about 11,600 seats for the first (Arthur Ashe-inspired) venue, tested up to 50,000. There
+is still no 3D scene and no homepage content; inspect the layout with the 2D tools below.
 
 ## Principles
 
@@ -50,6 +53,18 @@ pnpm preview
 
 Open http://127.0.0.1:4173.
 
+## Inspect the seat layout (M1)
+
+```bash
+pnpm layout:debug
+```
+
+writes `generated/arthur-ashe/layout-debug.html`. Open it in a browser to pan, zoom and hover seats
+(colour by tier, demo status or zone). Other commands: `pnpm layout:generate` (binary layout and
+demo occupancy), `pnpm layout:docs` (refresh the images in `docs/assets`), `pnpm layout:bench`
+(1k / 11.5k / 50k benchmark), `pnpm layout:lock` (update the golden layout lock). `generated/` is
+git-ignored.
+
 ## Checks
 
 ```bash
@@ -78,9 +93,10 @@ End-to-end tests need a Chromium. Either run `pnpm exec playwright install chrom
 ```
 src/app/            static-export routes
 src/config/flags.ts commerce kill-switches (all literal false)
-src/domain/         pure TypeScript domains (shared, commerce, community, partners, venue)
+src/domain/         pure TypeScript domains (shared, seats, venue, commerce, community, partners)
+src/venues/         one package per venue (arthur-ashe), config only
 src/dev/            dev-only tooling (mock payment provider); never imported by shipped code
-scripts/guards/     CI guards; scripts/serve-static.ts local static server
+scripts/guards/     CI guards; scripts/layout/ layout tooling; scripts/serve-static.ts local server
 tests/              wall, guard and commerce tests; tests/e2e smoke tests
 docs/               ADRs, costs, licences, professional questions, commerce/partner/privacy design
 data/private/       (git-ignored) personal data stays local
