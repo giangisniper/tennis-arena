@@ -49,6 +49,7 @@ export class ViewportHub {
   diagnostics(): ViewportDiagnostics {
     const gl = this.renderer
     return {
+      frame: gl?.info.render.frame ?? 0,
       drawCalls: gl?.info.render.calls ?? 0,
       triangles: gl?.info.render.triangles ?? 0,
       geometries: gl?.info.memory.geometries ?? 0,
@@ -58,6 +59,7 @@ export class ViewportHub {
       canvasWidth: gl?.domElement.width ?? 0,
       canvasHeight: gl?.domElement.height ?? 0,
       scene: this.stadium?.stats ?? EMPTY_STATS,
+      camera: this.camera?.pose() ?? null,
     }
   }
 }

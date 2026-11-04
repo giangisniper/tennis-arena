@@ -20,6 +20,8 @@ export interface StadiumViewportHandle {
 }
 
 export interface ViewportDiagnostics {
+  /** Number of frames the renderer has drawn so far (renderer.info.render.frame). */
+  readonly frame: number
   readonly drawCalls: number
   readonly triangles: number
   readonly geometries: number
@@ -29,6 +31,11 @@ export interface ViewportDiagnostics {
   readonly canvasWidth: number
   readonly canvasHeight: number
   readonly scene: StadiumSceneStats
+  readonly camera: {
+    readonly position: readonly [number, number, number]
+    readonly target: readonly [number, number, number]
+    readonly distance: number
+  } | null
 }
 
 export interface StadiumViewportProps {

@@ -141,6 +141,21 @@ export class CameraController {
     this.o.getStadium()?.updateMarkerScale(camera.position.distanceTo(target))
   }
 
+  /** Current camera position, orbit target and distance (diagnostics and tests). */
+  pose(): {
+    readonly position: readonly [number, number, number]
+    readonly target: readonly [number, number, number]
+    readonly distance: number
+  } {
+    const { position } = this.o.camera
+    const { target } = this.controls
+    return {
+      position: [position.x, position.y, position.z],
+      target: [target.x, target.y, target.z],
+      distance: position.distanceTo(target),
+    }
+  }
+
   dispose(): void {
     this.controls.removeEventListener('change', this.onChange)
     this.controls.removeEventListener('start', this.onStart)
