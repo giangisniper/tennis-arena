@@ -82,7 +82,9 @@ export function addCourt(ctx: ArchitectureContext): void {
   parts.get('court', 'structure').box(0, 2.15, cz, 0.45, 0.05, 0.4, 0, { bottom: false })
   parts.get('court', 'structure').box(0, 2.55, cz + 0.36, 0.45, 0.4, 0.04, 0, { bottom: false })
 
-  // Low barrier round the playing area (dark LED-board look, deliberately blank).
+  // Low barrier round the playing area (dark LED-board look, deliberately blank). The candidate
+  // court surround (court-surround.ts) replaces it with a variable-height wall.
+  if (ctx.courtSurround === 'candidate') return
   const base = deckY
   sweepRing(parts.get('court', 'ledBoard'), ring, [
     [0.06, base],

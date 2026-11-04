@@ -42,11 +42,8 @@ const BILLBOARD_ROW_GAP_M = 0.8
 const BILLBOARD_MIN_ABOVE_DECK_M = 2.5
 const PILASTER_CLEAR_M = 1.5
 
-const MESH_LED = 'court:adLedFace'
-const MESH_BOARD = 'shell:adBillboardFace'
-
 /** Registers one panel: the face quad (with UVs) and, optionally, bezel bars around it. */
-function addPanel(
+export function addPanel(
   ctx: ArchitectureContext,
   group: ArchGroup,
   material: MaterialKey,
@@ -87,12 +84,12 @@ function addPanel(
     heightM,
     centre: [cx, (y0 + y1) / 2, cz],
     facingYaw: Math.atan2(facing.nx, facing.nz),
-    mesh: group === 'court' ? MESH_LED : MESH_BOARD,
+    mesh: `${group}:${material}`,
     vertexStart,
   })
 }
 
-const pad = (n: number, width: number): string => String(n).padStart(width, '0')
+export const pad = (n: number, width: number): string => String(n).padStart(width, '0')
 
 /**
  * Courtside LED band: independent modules in a continuous perimeter directly round the playing

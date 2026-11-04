@@ -43,6 +43,11 @@ export const SCENE_HEX = {
   adBillboard: '#a3adc0',
   adBillboardGlow: '#2c3548',
   adFrame: '#0e1428',
+  /** Court surround: dark navy/charcoal wall and a neutral placeholder for the large backdrop panels. */
+  surroundWall: '#141b2f',
+  surroundTrim: '#222c47',
+  adBackdrop: '#6a7794',
+  adBackdropGlow: '#232d45',
   courtSurface: '#2b6fd1',
   courtApron: '#143c78',
   courtLine: '#f4f7fc',

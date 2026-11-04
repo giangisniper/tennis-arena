@@ -36,6 +36,9 @@ export type MaterialKey =
   | 'adLedFace'
   | 'adBillboardFace'
   | 'adFrame'
+  | 'adBackdropFace'
+  | 'surroundWall'
+  | 'surroundTrim'
 
 /** Architecture that hides seats behind it. Rails, trims, lights and the roof do not. */
 const OCCLUDING: ReadonlySet<MaterialKey> = new Set([
@@ -48,6 +51,8 @@ const OCCLUDING: ReadonlySet<MaterialKey> = new Set([
   'structure',
   'shell',
   'shellRib',
+  'surroundWall',
+  'surroundTrim',
 ])
 
 export interface ArchPart {
@@ -60,6 +65,9 @@ export interface ArchPart {
   readonly occluder: boolean
   readonly triangles: number
 }
+
+/** "approved" is the current court perimeter; "candidate" adds the court-surround backdrops (preview). */
+export type CourtSurround = 'approved' | 'candidate'
 
 export type ArchitectureDetail = 'high' | 'medium' | 'low'
 
@@ -105,6 +113,7 @@ export interface ArchitectureContext {
   readonly ring: RingSampler
   readonly tiers: readonly TierGeometry[]
   readonly detail: ArchitectureDetail
+  readonly courtSurround: CourtSurround
   readonly parts: PartSet
   /** Advertising surfaces registered while the architecture is built. */
   readonly ads: AdSurface[]
@@ -118,6 +127,7 @@ export function createContext(
   venue: VenueDefinition,
   spec: LayoutSpec,
   detail: ArchitectureDetail,
+  courtSurround: CourtSurround = 'approved',
 ): ArchitectureContext {
   const curve = buildCurve(
     spec.curve.kind === 'chamfered_rect'
@@ -135,6 +145,7 @@ export function createContext(
     ring: new RingSampler(curve, ringParameters(curve, cornerSegments)),
     tiers,
     detail,
+    courtSurround,
     parts: new PartSet(),
     ads: [],
     shellInner,

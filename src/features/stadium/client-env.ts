@@ -1,5 +1,6 @@
 import { defaultQuality, isQualityName, type QualityName } from '@/stadium3d/quality'
 import { isWebGL2Available } from '@/stadium3d/viewport/webgl'
+import type { CourtSurround } from '@/stadium3d/architecture'
 import { loadStadiumData, type LayoutVariant, type StadiumData } from './load-stadium-data'
 
 /**
@@ -15,6 +16,8 @@ export interface ClientEnv {
   readonly diagnostics: boolean
   /** ?layout=candidate previews the rounded-octagon layout (never the default). */
   readonly variant: LayoutVariant
+  /** ?surround=candidate previews the court-surround backdrops (never the default). */
+  readonly surround: CourtSurround
 }
 
 export type DataState =
@@ -38,6 +41,7 @@ export function readClientEnv(): ClientEnv {
           }),
       diagnostics: params.get('diag') === '1',
       variant: params.get('layout') === 'candidate' ? 'candidate' : 'approved',
+      surround: params.get('surround') === 'candidate' ? 'candidate' : 'approved',
     }
   }
   return env
@@ -48,7 +52,10 @@ export function readStadiumData(): DataState {
   if (!data) {
     try {
       performance.mark('cc:load-data:start')
-      data = { status: 'ready', data: loadStadiumData(readClientEnv().variant) }
+      data = {
+        status: 'ready',
+        data: loadStadiumData(readClientEnv().variant, readClientEnv().surround),
+      }
       performance.measure('cc:load-data', 'cc:load-data:start')
     } catch (error) {
       data = {

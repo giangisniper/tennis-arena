@@ -4,11 +4,13 @@ import { addAdSurfaces, type AdSurface } from './ads'
 import { addBowls } from './bowls'
 import { addBoxes } from './boxes'
 import { addCourt } from './court'
-import { createContext, type ArchPart, type ArchitectureDetail } from './parts'
+import { addCourtSurround } from './court-surround'
+import { createContext, type ArchPart, type ArchitectureDetail, type CourtSurround } from './parts'
 import { addRoof } from './roof'
 import { addShell } from './shell'
 
 export type { AdSurface }
+export type { CourtSurround }
 export type { ArchGroup, ArchPart, ArchitectureDetail, MaterialKey } from './parts'
 
 /**
@@ -27,14 +29,16 @@ export function buildArchitectureModel(
   venue: VenueDefinition,
   spec: LayoutSpec,
   detail: ArchitectureDetail = 'high',
+  courtSurround: CourtSurround = 'approved',
 ): ArchitectureModel {
-  const ctx = createContext(venue, spec, detail)
+  const ctx = createContext(venue, spec, detail, courtSurround)
   addCourt(ctx)
   addBowls(ctx)
   addBoxes(ctx)
   addShell(ctx)
   addRoof(ctx)
   addAdSurfaces(ctx)
+  addCourtSurround(ctx) // after the ad surfaces, so existing ids and vertex ranges never move
   return { parts: ctx.parts.toParts(), adSurfaces: ctx.ads }
 }
 

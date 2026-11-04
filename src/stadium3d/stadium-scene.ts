@@ -27,6 +27,7 @@ import {
   type AdSurface,
   type ArchGroup,
   type ArchPart,
+  type CourtSurround,
 } from './architecture'
 import { createArchitectureMaterials, createSeatMaterial } from './materials'
 import { SCENE_HEX, type ColorMode } from './palette'
@@ -43,6 +44,8 @@ export interface StadiumSceneData {
   readonly venue: VenueDefinition
   readonly spec: LayoutSpec
   readonly statuses: Uint8Array
+  /** Court perimeter variant; "approved" (default) is the current look. */
+  readonly courtSurround?: CourtSurround
 }
 
 export interface StadiumSceneStats {
@@ -173,7 +176,12 @@ export class StadiumScene {
       if (group !== this.roof) this.root.add(group)
     }
     this.root.add(this.roof)
-    const model = buildArchitectureModel(data.venue, data.spec, quality.architectureDetail)
+    const model = buildArchitectureModel(
+      data.venue,
+      data.spec,
+      quality.architectureDetail,
+      data.courtSurround ?? 'approved',
+    )
     this.adSurfaces = model.adSurfaces
     const parts = model.parts
     let architectureTriangles = 0

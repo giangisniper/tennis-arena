@@ -8,6 +8,7 @@ import { createArthurAsheVenue } from '@/venues/arthur-ashe'
 import candidateLock from '@/venues/arthur-ashe/layout.candidate.lock.json'
 import { ASHE_DEMO_OCCUPANCY_OPTIONS } from '@/venues/arthur-ashe/demo'
 import lock from '@/venues/arthur-ashe/layout.lock.json'
+import type { CourtSurround } from '@/stadium3d/architecture'
 import type { SeatDataSource } from '@/stadium3d/seat-info'
 
 /**
@@ -28,6 +29,8 @@ export type LayoutVariant = 'approved' | 'candidate'
 
 export interface StadiumData extends SeatDataSource {
   readonly variant: LayoutVariant
+  /** Court perimeter variant (independent of the layout variant). */
+  readonly courtSurround: CourtSurround
   readonly venue: VenueDefinition
   readonly spec: LayoutSpec
   readonly lockCheck: {
@@ -43,7 +46,10 @@ export class StadiumDataError extends Error {
   }
 }
 
-export function loadStadiumData(variant: LayoutVariant = 'approved'): StadiumData {
+export function loadStadiumData(
+  variant: LayoutVariant = 'approved',
+  courtSurround: CourtSurround = 'approved',
+): StadiumData {
   const approved = createArthurAsheVenue()
   const approvedLayout = generateSeatLayout({ venue: approved.venue, spec: approved.spec })
   // The identity hash is shared: a candidate must keep every seat identity of the approved layout.
@@ -81,6 +87,7 @@ export function loadStadiumData(variant: LayoutVariant = 'approved'): StadiumDat
 
   return {
     variant,
+    courtSurround,
     venue,
     spec,
     layout,

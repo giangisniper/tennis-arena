@@ -46,3 +46,46 @@ test('the candidate makes no third-party requests either', async ({ page, baseUR
   await open(page, '&layout=candidate')
   expect(external).toEqual([])
 })
+
+test.describe('court surround candidate (?surround=candidate)', () => {
+  test('is off by default: no badge and the current number of advertising panels', async ({
+    page,
+  }) => {
+    await open(page, '')
+    await expect(page.getByText('COURT SURROUND CANDIDATE (preview)')).toHaveCount(0)
+    expect((await page.evaluate(() => window.__courtCrowd!.diagnostics())).scene.adPanels).toBe(89)
+  })
+
+  test('is labelled, adds 20 backdrop panels and leaves every seat and interaction working', async ({
+    page,
+  }) => {
+    await open(page, '&surround=candidate')
+    await expect(page.getByText('COURT SURROUND CANDIDATE (preview)')).toBeVisible()
+    const d = await page.evaluate(() => window.__courtCrowd!.diagnostics())
+    expect(d.scene.seats).toBe(11_588)
+    expect(d.scene.adPanels).toBe(109) // 53 LED + 36 rear + 20 backdrop
+    expect(d.drawCalls).toBeLessThan(260)
+    await page.getByRole('textbox', { name: 'Go to a seat by code' }).fill('AAS-L19-B-10')
+    await page.getByRole('button', { name: 'Go', exact: true }).click()
+    await expect(page.getByRole('region', { name: 'Selected seat' })).toContainText('AAS-L19-B-10')
+    await page.getByRole('button', { name: 'Court view' }).click()
+    await page.getByRole('button', { name: 'Reset view' }).click()
+  })
+
+  test('combines with the octagon layout candidate and makes no third-party requests', async ({
+    page,
+    baseURL,
+  }) => {
+    const origin = new URL(baseURL ?? 'http://127.0.0.1:4173').origin
+    const external: string[] = []
+    page.on('request', (r) => {
+      const u = new URL(r.url())
+      if (u.protocol.startsWith('http') && u.origin !== origin) external.push(r.url())
+    })
+    await open(page, '&layout=candidate&surround=candidate')
+    await expect(page.getByText('COURT SURROUND CANDIDATE (preview)')).toBeVisible()
+    await expect(page.getByText('CANDIDATE LAYOUT (preview)')).toBeVisible()
+    expect((await page.evaluate(() => window.__courtCrowd!.diagnostics())).scene.seats).toBe(11_588)
+    expect(external).toEqual([])
+  })
+})

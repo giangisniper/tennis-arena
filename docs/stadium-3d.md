@@ -242,6 +242,85 @@ behind the baselines and beside the sidelines, nothing over the court, and a hei
 
 Because the identity hash is unchanged, no seat code, id, occupancy or ownership record is affected.
 
+## Candidate: court surround (awaiting founder approval)
+
+**Status: a CANDIDATE.** The current court perimeter is still the default. Preview the candidate at
+`/?surround=candidate` (a "COURT SURROUND CANDIDATE (preview)" badge is shown). It is independent of
+`?layout=candidate` and the two can be combined (`/?layout=candidate&surround=candidate`).
+
+This is only about item 3 of the founder's reference: the walls and advertising backdrop immediately
+round the playing area. The exterior shell, the upper rear walls and the roof are not touched.
+
+| 1. Overview                                           | 2. Baseline (east)                                         | 3. Baseline (west)                                         |
+| ----------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- |
+| [compare](stadium-3d/surround/compare-1-overview.jpg) | [compare](stadium-3d/surround/compare-2-baseline-east.jpg) | [compare](stadium-3d/surround/compare-3-baseline-west.jpg) |
+
+| 4. Stands, east end                                     | 5. Stands, south side                                    | 6. Backdrop close-up                                          | 7. Sideline detail                                           |
+| ------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------ |
+| [compare](stadium-3d/surround/compare-4-stands-end.jpg) | [compare](stadium-3d/surround/compare-5-stands-side.jpg) | [compare](stadium-3d/surround/compare-6-backdrop-closeup.jpg) | [compare](stadium-3d/surround/compare-7-sideline-detail.jpg) |
+
+![Baseline backdrop, current vs candidate](stadium-3d/surround/compare-2-baseline-east.jpg)
+
+### What the candidate builds (`architecture/court-surround.ts`)
+
+A hierarchy, as one connected system:
+
+- **A. Structural wall** on the apron boundary, dark navy/charcoal, with a back face (seen from the
+  stands), a coping and a slim lip. 3.55 m high behind both baselines, easing through the corners
+  to 1.0 m along both sidelines (level with the LED rail), so it neither encloses the court nor
+  disconnects: it is one continuous wall with a height that changes smoothly.
+- **B. Backdrop panels** integrated into the wall behind each baseline: two rows of five modules
+  (3.4 m wide, 1.1 m high) with dark seams and a bezel: 20 panels,
+  ids `AAS-AD-BACKDROP-<E|W>-R<1|2>-<01..05>`, neutral placeholders on their own mesh and material.
+- **C. Courtside LED modules** along the foot of the wall: the existing modules, with **identical
+  ids, sizes, positions and mesh ranges** (a test compares them) and unchanged rear billboards.
+
+Each panel is independently addressable (id, size, centre, facing, mesh, first vertex, UVs) and
+carries no logo or artwork. There is no neon strip: the old barrier's neon line was already removed
+and the wall uses matte navy/charcoal with a dark metal trim.
+
+### Court, run-off and seats
+
+The wall stands entirely outside the apron boundary, so the playing area is unchanged. Tests check
+that the court surface, markings, apron, net and umpire chair are byte-identical to the current
+version; that every wall and panel vertex is outside the run-off rectangle (6.4 m behind a baseline,
+3.66 m beside a sideline; the actual run-off is 9.1 m and 6.5 m and stays so); that no chair is
+within 0.25 m of the wall; and that panels face the court centre. No seat, seat identity, layout or
+hash is changed (V1 and V2 geometry untouched).
+
+### The trade-off to decide: sightlines behind the baselines
+
+A solid, tall wall hides the court from seats directly behind it, and the lower end rows start low
+(0.9 m). The current barrier blocks nobody. Measured with `measureSightlines`
+(`src/stadium3d/sightlines.ts`; a seated eye 0.7 m above the cushion looking at the court centre):
+
+| End wall height        | Seats without a direct court view (rounded rectangle bowl) | of which courtside | of which lower bowl |
+| ---------------------- | ---------------------------------------------------------- | ------------------ | ------------------- |
+| current barrier        | 0                                                          | 0                  | 0                   |
+| 1.2 m                  | 80 (0.7%)                                                  | 80                 | 0                   |
+| 1.6 m                  | 180 (1.6%)                                                 | 84                 | 96                  |
+| 2.0 m                  | 276 (2.4%)                                                 | 84                 | 192                 |
+| 2.5 m                  | 488 (4.2%)                                                 | 84                 | 404                 |
+| 3.0 m                  | 780 (6.7%)                                                 | 84                 | 696                 |
+| **3.55 m (candidate)** | **1,072 (9.3%)**                                           | 84                 | 988                 |
+
+(The octagon bowl gives nearly the same numbers: 1,048 at 3.55 m.) All of them are behind a
+baseline (end stands and corners); **no seat along a sideline is affected**, and suite, middle and
+upper seats are unaffected. These seats keep their identities; they simply look at the backdrop.
+The height is one constant (`SURROUND_END_HEIGHT_M`). If the founders want a backdrop with fewer
+blocked seats, a lower wall is the lever; removing the effect entirely would mean moving or
+withholding the lowest end rows, which is a seat-layout change that was not made.
+
+### Cost
+
++2 draw calls (+4 at High) and about +1,000 triangles (+0.7%); software-rendered frame time shows no
+measurable difference (balanced 407 vs 405 ms; software rendering only, not GPU numbers).
+
+### If approved
+
+Make `courtSurround: 'candidate'` the default in the scene data, remove the query switch and its
+badge, and decide the end-wall height from the table above.
+
 ## Seats
 
 - **One shared geometry and one shared material.** A chair is a cushion, a reclined back and, by

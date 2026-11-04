@@ -71,6 +71,9 @@ export function createArchitectureMaterials(): Record<MaterialKey, Material> {
     adLedFace: panel(SCENE_HEX.adLed, SCENE_HEX.adLedGlow),
     adBillboardFace: panel(SCENE_HEX.adBillboard, SCENE_HEX.adBillboardGlow),
     adFrame: lit(SCENE_HEX.adFrame, 0.5, 0.3),
+    adBackdropFace: panel(SCENE_HEX.adBackdrop, SCENE_HEX.adBackdropGlow),
+    surroundWall: lit(SCENE_HEX.surroundWall, 0.8, 0.08),
+    surroundTrim: lit(SCENE_HEX.surroundTrim, 0.5, 0.35),
   }
 }
 
