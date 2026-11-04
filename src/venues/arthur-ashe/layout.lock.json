@@ -1,0 +1,39 @@
+{
+  "venue": "arthur-ashe",
+  "layoutVersion": 1,
+  "seatCount": 11588,
+  "sectionCount": 152,
+  "hash": "e6690062165730ee01952ab5aa906a2431f5bfaadc0373eaaed57891fd60e25b",
+  "identityHash": "16a89e86cf93a9c90dd8e6bd924e05d688aa143324b87a17ecff6e22db4136ea",
+  "note": "Golden lock. Seat identities (identityHash) must never change once seats are assigned. Geometry changes require a layoutVersion bump. Update only with `pnpm layout:lock`.",
+  "targets": {
+    "totalSeats": 11500,
+    "totalTolerancePct": 1.5,
+    "tiers": {
+      "courtside": {
+        "seats": 200,
+        "tolerancePct": 5
+      },
+      "front_row": {
+        "seats": 800,
+        "tolerancePct": 3
+      },
+      "premium": {
+        "seats": 2500,
+        "tolerancePct": 5
+      },
+      "standard": {
+        "seats": 7500,
+        "tolerancePct": 2
+      },
+      "vip_box": {
+        "seats": 320,
+        "tolerancePct": 0
+      },
+      "sponsor_box": {
+        "seats": 240,
+        "tolerancePct": 0
+      }
+    }
+  }
+}
