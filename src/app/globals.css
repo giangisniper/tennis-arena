@@ -1,0 +1,48 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens (premium, dark, restrained). Defined once here; components use the generated
+ * utilities (bg-ink-950, text-fog-100, ...). Fonts are system fonts in M0: any custom font will be
+ * self-hosted at build time later, never fetched from a third-party CDN.
+ */
+@theme {
+  --color-ink-950: #070b14;
+  --color-ink-900: #0b1220;
+  --color-ink-800: #111a2e;
+  --color-ink-700: #1a2542;
+
+  --color-court-600: #1857b8;
+  --color-court-500: #1f6fe0;
+  --color-court-400: #4b8df0;
+
+  --color-ball-400: #d7f23b;
+
+  --color-fog-100: #e8edf7;
+  --color-fog-300: #c0cadf;
+  --color-fog-400: #9aa8c4;
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-ink-950);
+  color: var(--color-fog-100);
+  font-family: var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
