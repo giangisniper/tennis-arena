@@ -59,7 +59,8 @@ Open http://127.0.0.1:4173.
 
 `pnpm dev` or `pnpm preview` opens it on the homepage. Useful URL options: `?quality=low|balanced|high`
 and `?diag=1` (exposes renderer counters on `window.__courtCrowd`, used by the benchmark and tests).
-Software-rendered benchmark of the scene (needs a built `out/` and a Chromium):
+A rounded-octagon CANDIDATE bowl (awaiting approval) can be previewed at `/?layout=candidate`; compare it
+with `pnpm layout:candidate`. Software-rendered benchmark of the scene (needs a built `out/` and a Chromium):
 
 ```bash
 PW_CHROMIUM_PATH=/path/to/chromium pnpm bench:3d

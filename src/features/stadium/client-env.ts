@@ -1,6 +1,6 @@
 import { defaultQuality, isQualityName, type QualityName } from '@/stadium3d/quality'
 import { isWebGL2Available } from '@/stadium3d/viewport/webgl'
-import { loadStadiumData, type StadiumData } from './load-stadium-data'
+import { loadStadiumData, type LayoutVariant, type StadiumData } from './load-stadium-data'
 
 /**
  * Browser-only facts the page needs, read through `useSyncExternalStore` (so server rendering and
@@ -13,6 +13,8 @@ export interface ClientEnv {
   readonly quality: QualityName
   /** ?diag=1 exposes renderer counters on window.__courtCrowd for benchmarks. */
   readonly diagnostics: boolean
+  /** ?layout=candidate previews the rounded-octagon layout (never the default). */
+  readonly variant: LayoutVariant
 }
 
 export type DataState =
@@ -35,6 +37,7 @@ export function readClientEnv(): ClientEnv {
             viewportWidth: window.innerWidth,
           }),
       diagnostics: params.get('diag') === '1',
+      variant: params.get('layout') === 'candidate' ? 'candidate' : 'approved',
     }
   }
   return env
@@ -45,7 +48,7 @@ export function readStadiumData(): DataState {
   if (!data) {
     try {
       performance.mark('cc:load-data:start')
-      data = { status: 'ready', data: loadStadiumData() }
+      data = { status: 'ready', data: loadStadiumData(readClientEnv().variant) }
       performance.measure('cc:load-data', 'cc:load-data:start')
     } catch (error) {
       data = {

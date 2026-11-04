@@ -119,7 +119,11 @@ export function createContext(
   spec: LayoutSpec,
   detail: ArchitectureDetail,
 ): ArchitectureContext {
-  const curve = buildCurve({ ...spec.curve, samples: Math.min(spec.curve.samples, 2048) })
+  const curve = buildCurve(
+    spec.curve.kind === 'chamfered_rect'
+      ? spec.curve
+      : { ...spec.curve, samples: Math.min(spec.curve.samples, 2048) },
+  )
   const tiers = tierGeometries(spec)
   const last = tiers[tiers.length - 1]
   const shellInner = (last?.outer ?? 12) + 2.2

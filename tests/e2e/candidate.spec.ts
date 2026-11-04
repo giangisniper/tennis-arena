@@ -1,0 +1,48 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/**
+ * The rounded-octagon CANDIDATE layout is previewable with ?layout=candidate but is never the
+ * default: the approved layout stays the final configuration until the founders approve replacing it.
+ */
+async function open(page: Page, query: string): Promise<void> {
+  await page.goto(`/?diag=1${query}`)
+  await page.waitForFunction(() => (window.__courtCrowd?.diagnostics().drawCalls ?? 0) > 0, null, {
+    timeout: 60_000,
+  })
+}
+
+test('the default page is the approved layout and carries no candidate marking', async ({
+  page,
+}) => {
+  await open(page, '')
+  await expect(page.getByText('CANDIDATE LAYOUT (preview)')).toHaveCount(0)
+  expect((await page.evaluate(() => window.__courtCrowd!.diagnostics())).scene.seats).toBe(11_588)
+})
+
+test('the candidate renders all 11,588 seats, is clearly labelled and keeps seat identities', async ({
+  page,
+}) => {
+  await open(page, '&layout=candidate')
+  await expect(page.getByText('CANDIDATE LAYOUT (preview)')).toBeVisible()
+  const d = await page.evaluate(() => window.__courtCrowd!.diagnostics())
+  expect(d.scene.seats).toBe(11_588)
+  expect(d.scene.adPanels).toBeGreaterThanOrEqual(70)
+  await page.getByRole('textbox', { name: 'Go to a seat by code' }).fill('AAS-L19-B-10')
+  await page.getByRole('button', { name: 'Go', exact: true }).click()
+  const panel = page.getByRole('region', { name: 'Selected seat' })
+  await expect(panel).toContainText('AAS-L19-B-10')
+  await expect(panel).toContainText('Lower Bowl North 3')
+  await expect(panel).toContainText('Front row')
+  await expect(panel).toContainText('Claimed (demo)')
+})
+
+test('the candidate makes no third-party requests either', async ({ page, baseURL }) => {
+  const origin = new URL(baseURL ?? 'http://127.0.0.1:4173').origin
+  const external: string[] = []
+  page.on('request', (r) => {
+    const u = new URL(r.url())
+    if (u.protocol.startsWith('http') && u.origin !== origin) external.push(r.url())
+  })
+  await open(page, '&layout=candidate')
+  expect(external).toEqual([])
+})

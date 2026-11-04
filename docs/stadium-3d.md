@@ -149,6 +149,99 @@ Measured cost (software rendering only, see the Performance section for the cave
 (181 to 183), about +5% triangles at the default view (balanced 139,164 to 146,174), software
 frame time up about 7% (balanced 367 to 405 ms).
 
+## Candidate: rounded-octagon bowl (awaiting founder approval)
+
+**Status: a CANDIDATE, not the final layout.** The approved layout (v1, `layout.lock.json`) is
+unchanged and is still what the site shows. The candidate (v2) is previewable at
+`/?layout=candidate` (a "CANDIDATE LAYOUT (preview)" badge is shown) and with
+`pnpm layout:candidate` (2D SVGs, side-by-side page, comparison report). Nothing replaces v1 until
+the founders approve.
+
+| Compared       | Approved v1                       | Candidate v2                   |
+| -------------- | --------------------------------- | ------------------------------ |
+| Bowl plan      | rounded rectangle (parallel rows) | rounded octagon (mitered rows) |
+| Layout version | 1                                 | 2                              |
+
+![2D plan, current vs candidate](stadium-3d/candidate/compare-2d-plan.jpg)
+
+Full-size SVGs: [current](stadium-3d/candidate/current-tier.svg),
+[candidate](stadium-3d/candidate/candidate-tier.svg). 3D comparisons (same camera poses, High
+quality, software-rendered screenshots): [overview](stadium-3d/candidate/compare-overview.jpg),
+[roof off](stadium-3d/candidate/compare-overview-roof-off.jpg),
+[top-down](stadium-3d/candidate/compare-top-down.jpg),
+[end stand](stadium-3d/candidate/compare-end-stand.jpg),
+[courtside boards](stadium-3d/candidate/compare-courtside-boards.jpg),
+[boards from the stands](stadium-3d/candidate/compare-boards-from-stands.jpg),
+[boards behind the baseline](stadium-3d/candidate/compare-baseline-boards.jpg),
+[VIP and sponsor boxes](stadium-3d/candidate/compare-vip-sponsor-boxes.jpg).
+
+### Why this needed the M1 generator, not just the architecture
+
+The previous refinement changed only the building around the seats. The seats themselves sat on
+parallel offsets of a rounded rectangle, and a parallel offset grows every corner into a bigger arc
+(3.5 m at the court, about 38 m at the rim), which is why the bowl read as an oval. Changing that
+means changing seat positions, so it goes through the M1 generator and `identityFrom`.
+
+New curve kind `chamfered_rect` (`src/domain/venue/curve.ts`, additive and backwards compatible: the
+old kinds reuse the same arrays, and the approved golden lock still passes byte for byte):
+
+- A rectangle with four 45 degree chamfers and a fillet at all eight vertices (2 m at the court,
+  growing by 0.25 m per metre of offset to about 10 m at the rim).
+- Rows are **mitered** offsets: the four flat sides stay straight and parallel, and the chamfers
+  lengthen with distance from the court. Each point moves linearly with the offset, encoded in two
+  arrays (`wx`, `wz`), so section boundaries are still straight rays.
+- Same half extents (21 x 12 m), same flat-side lengths (35 m and 17 m between tangent points) as
+  the round design. The flat sides keep a **constant length at every row** and the chamfers take all
+  the growth (about 1.66 m per metre versus 1.57 for the old quarter circles), so every section
+  starts from nearly its old length and the frozen seat counts fit with no forcing.
+
+All five zones (courtside, lower, suite, middle, upper) use the one curve, so they share a single
+footprint and the same chamfered profile.
+
+### Exact identity and hash comparison
+
+From `pnpm layout:candidate` (`docs/stadium-3d/candidate/comparison.md`):
+
+| Check                                                                             | Approved v1           | Candidate v2                                             |
+| --------------------------------------------------------------------------------- | --------------------- | -------------------------------------------------------- |
+| Seats / sections                                                                  | 11,588 / 152          | 11,588 / 152                                             |
+| Layout version                                                                    | 1                     | 2                                                        |
+| Identity hash                                                                     | `16a89e86...4136ea`   | `16a89e86...4136ea` (**identical**)                      |
+| Geometry hash                                                                     | `e6690062...e25b`     | `1ea4a367...b20b` (changed, expected)                    |
+| Seat code / UUID / row / number / tier / inventory, per seat                      | 11,588 compared       | **11,588 / 11,588 / 11,588** identical, same order       |
+| Section table, tier and inventory distributions                                   |                       | identical                                                |
+| Seats whose position changed                                                      |                       | 9,420 (largest move 2.0 m, plan only; heights unchanged) |
+| Spacing between neighbours in a row (min / median / max, m; minimum allowed 0.42) | 0.499 / 0.508 / 0.670 | 0.503 / 0.521 / 0.692                                    |
+
+The M1 analyser passes on the candidate (no duplicates, no overlapping seats, every seat inside its
+section outline, distribution targets met). A test also checks the generator **refuses** a bowl too
+small for the frozen seat counts instead of forcing it.
+
+An honest note on the visual size of the change: seat positions move by at most 2 m, because the
+frozen seat counts fix each section's length and a polygon that keeps those lengths can only differ
+from the round bowl by a couple of metres. The change reads clearly in plan (straight sides, 45
+degree transitions, tighter corners) but it is a refinement of shape, not a different footprint. A
+bolder octagon (much larger chamfers) would shorten the corner stands and need fewer seats there, i.e.
+changing section seat counts; that was not done and would need your decision.
+
+### Courtside advertising boards (both layouts)
+
+The 53 courtside modules were correctly positioned (a continuous ring on the apron edge, behind both
+baselines and beside both sidelines) but read as dark blocks with a neon line. They are now
+0.9 m boards: separate neutral faces with dark seams between modules, continuous top and bottom
+rails, a brighter placeholder material, and the barrier's neon line removed. Each module keeps its id
+(`AAS-AD-LED-001`...), size, position, facing and UV rectangle, so sponsor art can be mapped later.
+The 36 rear billboards remain as secondary surfaces. Tests check a continuous perimeter, modules
+behind the baselines and beside the sidelines, nothing over the court, and a height under 1.1 m.
+
+### If approved
+
+1. Make `shape: 'octagon'` the default in `createArthurAsheVenue` (or switch the page to it).
+2. Replace `layout.lock.json` with the candidate lock (`pnpm layout:lock`) and keep the identity hash.
+3. Remove the `?layout=candidate` switch and its badge.
+
+Because the identity hash is unchanged, no seat code, id, occupancy or ownership record is affected.
+
 ## Seats
 
 - **One shared geometry and one shared material.** A chair is a cushion, a reclined back and, by

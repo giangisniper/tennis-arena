@@ -142,7 +142,7 @@ describe('LayoutSpec schema', () => {
     })
     expect(spec.aisleM).toBe(0.8)
     expect(spec.minSeatSpacingM).toBe(0.42)
-    expect(spec.curve.samples).toBe(2048)
+    expect('samples' in spec.curve && spec.curve.samples).toBe(2048)
   })
 
   const band = rectSpecInput().bands[0]!

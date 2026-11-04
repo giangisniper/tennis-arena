@@ -28,11 +28,23 @@ export interface PlanCurve {
   readonly z: Float64Array
   readonly nx: Float64Array
   readonly nz: Float64Array
-  /** Named stand spans (rounded rectangle only; empty otherwise). */
+  /**
+   * Displacement per metre of offset at each sample: a row at offset d passes through
+   * (x + d wx, z + d wz). For a parallel-offset curve this is exactly the unit normal (the very same
+   * arrays), so every existing curve behaves bit-for-bit as before; a mitered curve differs.
+   */
+  readonly wx: Float64Array
+  readonly wz: Float64Array
+  /** True when rows are parallel offsets along the normal (rounded rectangle, superellipse). */
+  readonly parallel: boolean
+  /** Sample positions (fractions) that a renderer should keep when sweeping profiles around the ring. */
+  readonly nodeU?: readonly number[]
+  /** Named stand spans (rounded rectangle and rounded octagon; empty otherwise). */
   readonly landmarks: readonly CurveLandmark[]
 }
 
 type RoundedRect = Extract<CurveSpec, { kind: 'rounded_rect' }>
+type ChamferedRect = Extract<CurveSpec, { kind: 'chamfered_rect' }>
 type Superellipse = Extract<CurveSpec, { kind: 'superellipse' }>
 
 interface RectSegment {
@@ -133,6 +145,7 @@ function superellipsePoint(
 }
 
 export function buildCurve(spec: CurveSpec): PlanCurve {
+  if (spec.kind === 'chamfered_rect') return buildChamferedRect(spec)
   const N = spec.samples
   const x = new Float64Array(N + 1)
   const z = new Float64Array(N + 1)
@@ -177,7 +190,7 @@ export function buildCurve(spec: CurveSpec): PlanCurve {
       nz[i] = p[3]
     }
   }
-  return { spec, samples: N, length, x, z, nx, nz, landmarks }
+  return { spec, samples: N, length, x, z, nx, nz, wx: nx, wz: nz, parallel: true, landmarks }
 }
 
 /** A row curve: the reference curve displaced outward by `offset` metres. */
@@ -197,8 +210,8 @@ export function offsetCurve(curve: PlanCurve, offset: number): OffsetCurve {
   const z = new Float64Array(N + 1)
   const s = new Float64Array(N + 1)
   for (let i = 0; i <= N; i++) {
-    x[i] = curve.x[i]! + offset * curve.nx[i]!
-    z[i] = curve.z[i]! + offset * curve.nz[i]!
+    x[i] = curve.x[i]! + offset * curve.wx[i]!
+    z[i] = curve.z[i]! + offset * curve.wz[i]!
     if (i > 0) s[i] = s[i - 1]! + Math.hypot(x[i]! - x[i - 1]!, z[i]! - z[i - 1]!)
   }
   return { curve, offset, x, z, s, length: s[N]! }
@@ -273,6 +286,12 @@ export function pointAtU(curve: PlanCurve, u: number, offset: number): { x: numb
   const t = position - i
   const x = curve.x[i]! + t * (curve.x[i + 1]! - curve.x[i]!)
   const z = curve.z[i]! + t * (curve.z[i + 1]! - curve.z[i]!)
+  if (!curve.parallel) {
+    // Mitered family: displacement is linear between samples, exactly like offsetCurve.
+    const wx = curve.wx[i]! + t * (curve.wx[i + 1]! - curve.wx[i]!)
+    const wz = curve.wz[i]! + t * (curve.wz[i + 1]! - curve.wz[i]!)
+    return { x: x + offset * wx, z: z + offset * wz }
+  }
   let nx = curve.nx[i]! + t * (curve.nx[i + 1]! - curve.nx[i]!)
   let nz = curve.nz[i]! + t * (curve.nz[i + 1]! - curve.nz[i]!)
   const norm = Math.hypot(nx, nz) || 1
@@ -293,4 +312,169 @@ export function divideRingByArc(curve: PlanCurve, offset: number, count: number)
   for (let k = 1; k < count; k++) boundaries.push(uAtArc(oc, (k * oc.length) / count))
   boundaries.push(1)
   return boundaries
+}
+
+/**
+ * Rounded octagon with mitered rows (see ChamferedRectCurve).
+ *
+ * Reference curve: the chamfered rectangle's polygon with a fillet of radius r0 at each of the eight
+ * vertices. A row at offset d is the polygon offset by d (sides stay parallel and straight, the
+ * chamfers lengthen) with fillets of radius r0 + growth * d. Each point's position is LINEAR in d,
+ * which is what `wx`/`wz` encode: straight-side nodes keep the side normal (so a section boundary
+ * placed there is a line perpendicular to the side), the "stretch" between a side's end node and the
+ * fillet's first node is zero length on the reference curve and grows with d, and fillet nodes move
+ * with the translating fillet centre while their radius grows.
+ *
+ * Stands are the four flat sides (E, S, W, N, from tangent point to tangent point) and the four
+ * chamfers (SE, SW, NW, NE, from the end of one side through both fillets to the start of the next),
+ * so the sides keep a constant length at every row and the chamfers take all of the growth.
+ */
+function buildChamferedRect(spec: ChamferedRect): PlanCurve {
+  const a = spec.halfLengthM
+  const b = spec.halfWidthM
+  const c = spec.chamferM
+  const r0 = spec.cornerRadiusM
+  const k = spec.cornerGrowth
+  const m = spec.arcSegments
+  // Sharp polygon, clockwise seen from above (x east, z south): edge e runs P[e] -> P[e+1].
+  const P: ReadonlyArray<readonly [number, number]> = [
+    [a, -(b - c)],
+    [a, b - c],
+    [a - c, b],
+    [-(a - c), b],
+    [-a, b - c],
+    [-a, -(b - c)],
+    [-(a - c), -b],
+    [a - c, -b],
+  ]
+  const tan = (e: number): [number, number] => {
+    const p = P[e]!
+    const q = P[(e + 1) % 8]!
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1])
+    return [(q[0] - p[0]) / len, (q[1] - p[1]) / len]
+  }
+  const normalOf = (e: number): [number, number] => {
+    const [tx, tz] = tan(e)
+    return [tz, -tx]
+  }
+  const turn = Math.PI / 4 // every vertex turns by 45 degrees
+  const cosHalf = Math.cos(turn / 2)
+  const tangentLength = r0 * Math.tan(turn / 2)
+  if (2 * tangentLength >= c * Math.SQRT2) {
+    throw new RangeError('cornerRadiusM is too large for the chamfer: the fillets would overlap')
+  }
+
+  const xs: number[] = []
+  const zs: number[] = []
+  const nxs: number[] = []
+  const nzs: number[] = []
+  const wxs: number[] = []
+  const wzs: number[] = []
+  const push = (x: number, z: number, nx: number, nz: number, wx: number, wz: number): void => {
+    xs.push(x)
+    zs.push(z)
+    nxs.push(nx)
+    nzs.push(nz)
+    wxs.push(wx)
+    wzs.push(wz)
+  }
+
+  // Node indices where each stand ends (for the landmark spans), in stand order E, SE, S, ...
+  const standEnd: number[] = []
+  const emitEdge = (e: number): void => {
+    const p = P[e]!
+    const [tx, tz] = tan(e)
+    const [nx, nz] = normalOf(e)
+    push(p[0] + tx * tangentLength, p[1] + tz * tangentLength, nx, nz, nx, nz)
+    const q = P[(e + 1) % 8]!
+    push(q[0] - tx * tangentLength, q[1] - tz * tangentLength, nx, nz, nx, nz)
+  }
+  const emitVertex = (j: number): void => {
+    // Fillet at vertex j, between edge j-1 and edge j.
+    const [n0x, n0z] = normalOf((j + 7) % 8)
+    const [n1x, n1z] = normalOf(j)
+    const bl = Math.hypot(n0x + n1x, n0z + n1z)
+    const bx = (n0x + n1x) / bl
+    const bz = (n0z + n1z) / bl
+    const p = P[j]!
+    const cx = p[0] - (r0 / cosHalf) * bx
+    const cz = p[1] - (r0 / cosHalf) * bz
+    const a0 = Math.atan2(n0z, n0x)
+    let a1 = Math.atan2(n1z, n1x)
+    while (a1 < a0) a1 += Math.PI * 2
+    for (let i = 0; i <= m; i++) {
+      const ang = a0 + ((a1 - a0) * i) / m
+      const nx = Math.cos(ang)
+      const nz = Math.sin(ang)
+      push(
+        cx + r0 * nx,
+        cz + r0 * nz,
+        nx,
+        nz,
+        ((1 - k) * bx) / cosHalf + k * nx,
+        ((1 - k) * bz) / cosHalf + k * nz,
+      )
+    }
+  }
+
+  // Order: E side, SE chamfer (vertex 1, edge 1, vertex 2), S side, ... N side, NE chamfer (vertex 7,
+  // edge 7, vertex 0). u = 0 is the start of the E side.
+  const edgeOfStand = [0, 1, 2, 3, 4, 5, 6, 7]
+  for (let stand = 0; stand < 8; stand++) {
+    const e = edgeOfStand[stand]!
+    if (e % 2 === 0) {
+      emitEdge(e)
+      standEnd.push(xs.length - 1)
+    } else {
+      emitVertex(e)
+      emitEdge(e)
+      emitVertex((e + 1) % 8)
+      // The chamfer ends where the next flat side STARTS (its first node keeps the side normal), so
+      // the zero-length stretch belongs to the chamfer and the flat sides keep a constant length.
+      standEnd.push(xs.length)
+    }
+  }
+  // The NE chamfer's last fillet runs into the E side's first node; close the ring on it.
+  push(xs[0]!, zs[0]!, nxs[0]!, nzs[0]!, wxs[0]!, wzs[0]!)
+  standEnd[7] = xs.length - 1
+
+  const nodes = xs.length
+  const N = nodes - 1
+  const x = Float64Array.from(xs)
+  const z = Float64Array.from(zs)
+  let length = 0
+  for (let i = 1; i < nodes; i++) length += Math.hypot(x[i]! - x[i - 1]!, z[i]! - z[i - 1]!)
+
+  const kinds = [
+    'straight',
+    'corner',
+    'straight',
+    'corner',
+    'straight',
+    'corner',
+    'straight',
+    'corner',
+  ] as const
+  const stands = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'] as const
+  const landmarks: CurveLandmark[] = stands.map((stand, i) => ({
+    stand,
+    kind: kinds[i]!,
+    u0: i === 0 ? 0 : standEnd[i - 1]! / N,
+    u1: standEnd[i]! / N,
+  }))
+  const nodeU = Array.from({ length: nodes }, (_, i) => i / N)
+  return {
+    spec,
+    samples: N,
+    length,
+    x,
+    z,
+    nx: Float64Array.from(nxs),
+    nz: Float64Array.from(nzs),
+    wx: Float64Array.from(wxs),
+    wz: Float64Array.from(wzs),
+    parallel: false,
+    nodeU,
+    landmarks,
+  }
 }

@@ -5,6 +5,7 @@ import { generateSeatLayout } from '@/domain/venue/generator'
 import type { VenueDefinition } from '@/domain/venue/definition'
 import type { LayoutSpec } from '@/domain/venue/layout-spec'
 import { createArthurAsheVenue } from '@/venues/arthur-ashe'
+import candidateLock from '@/venues/arthur-ashe/layout.candidate.lock.json'
 import { ASHE_DEMO_OCCUPANCY_OPTIONS } from '@/venues/arthur-ashe/demo'
 import lock from '@/venues/arthur-ashe/layout.lock.json'
 import type { SeatDataSource } from '@/stadium3d/seat-info'
@@ -22,7 +23,11 @@ import type { SeatDataSource } from '@/stadium3d/seat-info'
  * GEOMETRY hash covers millimetre positions computed with Math.sin/cos, which a different JS engine
  * could in principle round differently; a mismatch there is reported as a warning, not a failure.
  */
+/** "approved" is the final layout; "candidate" is the rounded-octagon preview awaiting approval. */
+export type LayoutVariant = 'approved' | 'candidate'
+
 export interface StadiumData extends SeatDataSource {
+  readonly variant: LayoutVariant
   readonly venue: VenueDefinition
   readonly spec: LayoutSpec
   readonly lockCheck: {
@@ -38,14 +43,33 @@ export class StadiumDataError extends Error {
   }
 }
 
-export function loadStadiumData(): StadiumData {
-  const { venue, spec } = createArthurAsheVenue()
-  const layout = generateSeatLayout({ venue, spec })
-
-  if (layout.identityHash !== lock.identityHash || layout.seatCount !== lock.seatCount) {
+export function loadStadiumData(variant: LayoutVariant = 'approved'): StadiumData {
+  const approved = createArthurAsheVenue()
+  const approvedLayout = generateSeatLayout({ venue: approved.venue, spec: approved.spec })
+  // The identity hash is shared: a candidate must keep every seat identity of the approved layout.
+  if (
+    approvedLayout.identityHash !== lock.identityHash ||
+    approvedLayout.seatCount !== lock.seatCount
+  ) {
     throw new StadiumDataError(
       'The generated seat layout does not match the committed identity lock; refusing to show seats.',
     )
+  }
+  let { venue, spec } = approved
+  let layout = approvedLayout
+  let expectedHash: string = lock.hash
+  if (variant === 'candidate') {
+    const candidate = createArthurAsheVenue({ shape: 'octagon' })
+    venue = candidate.venue
+    spec = candidate.spec
+    // Re-anchored on the approved layout: counts and classification are frozen, positions change.
+    layout = generateSeatLayout({ venue, spec, identityFrom: approvedLayout })
+    expectedHash = candidateLock.hash
+    if (layout.identityHash !== lock.identityHash || layout.seatCount !== candidateLock.seatCount) {
+      throw new StadiumDataError(
+        'The candidate layout changed seat identities; refusing to show it.',
+      )
+    }
   }
 
   const demo = generateDemoOccupancy(layout, ASHE_DEMO_OCCUPANCY_OPTIONS)
@@ -56,6 +80,7 @@ export function loadStadiumData(): StadiumData {
   }
 
   return {
+    variant,
     venue,
     spec,
     layout,
@@ -63,6 +88,6 @@ export function loadStadiumData(): StadiumData {
     statuses: demo.snapshot.statuses,
     holders: new Map(demo.holders.map((holder) => [holder.seatCode, holder])),
     isDemo: demo.snapshot.isDemo,
-    lockCheck: { identityMatchesLock: true, geometryMatchesLock: layout.hash === lock.hash },
+    lockCheck: { identityMatchesLock: true, geometryMatchesLock: layout.hash === expectedHash },
   }
 }

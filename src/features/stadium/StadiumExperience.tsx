@@ -142,6 +142,11 @@ export function StadiumExperience() {
               sections
             </p>
           ) : null}
+          {data?.variant === 'candidate' ? (
+            <span className="rounded-md border border-vip-500/60 bg-vip-500/10 px-2 py-1 text-[11px] font-semibold tracking-wider text-vip-500">
+              CANDIDATE LAYOUT (preview)
+            </span>
+          ) : null}
           <span className="rounded-md border border-ball-400/50 bg-ball-400/10 px-2 py-1 text-[11px] font-semibold tracking-wider text-ball-400">
             DEMO DATA
           </span>

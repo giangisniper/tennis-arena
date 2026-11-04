@@ -21,6 +21,7 @@ const argOf = (name: string, fallback: string): string => {
   return i >= 0 && args[i + 1] ? args[i + 1]! : fallback
 }
 const seconds = Number(argOf('--seconds', '10'))
+const layoutArg = argOf('--layout', 'approved')
 const outFile = argOf('--out', path.join(root, 'generated', 'bench', 'stadium-bench.json'))
 const PORT = 4177
 const VIEWPORTS = [
@@ -94,7 +95,9 @@ async function main(): Promise<void> {
         })
         const page = await context.newPage()
         const t0 = Date.now()
-        await page.goto(`http://127.0.0.1:${PORT}/?diag=1&quality=${quality}`)
+        await page.goto(
+          `http://127.0.0.1:${PORT}/?diag=1&quality=${quality}${layoutArg === 'candidate' ? '&layout=candidate' : ''}`,
+        )
         await page.waitForFunction(
           () => (window.__courtCrowd?.diagnostics().drawCalls ?? 0) > 0,
           null,

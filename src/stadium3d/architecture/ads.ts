@@ -1,4 +1,4 @@
-import { pointsAlongRing } from '../ring'
+import { pointsAlongRing, sweepRing, yawOfNormal } from '../ring'
 import { courtDeckHeight } from '../tiers'
 import type { Vec3 } from '../mesh-builder'
 import { PILASTER_SPACING_M } from './shell'
@@ -34,7 +34,7 @@ export interface AdSurface {
 
 /** Courtside LED band: low, continuous around the playing area, in modules of about this width. */
 export const LED_MODULE_WIDTH_M = 2.4
-export const LED_BAND_HEIGHT_M = 0.75
+export const LED_BAND_HEIGHT_M = 0.9
 /** Rear billboards: wide panels between the pilasters of the rear wall. */
 export const BILLBOARD_HEIGHT_M = 3.4
 const BILLBOARD_ROW_GAP_M = 0.8
@@ -94,12 +94,28 @@ function addPanel(
 
 const pad = (n: number, width: number): string => String(n).padStart(width, '0')
 
-/** Courtside LED band: independent modules along the barrier, facing the playing area. */
+/**
+ * Courtside LED band: independent modules in a continuous perimeter directly round the playing
+ * area (behind both baselines and beside both sidelines), facing the court. Each module is a
+ * separate addressable face with dark seams between modules and continuous top and bottom rails,
+ * so the band reads as a row of advertising boards rather than a decorative strip.
+ */
 function addLedBand(ctx: ArchitectureContext): void {
-  const base = courtDeckHeight(ctx.spec) + 0.08
+  const base = courtDeckHeight(ctx.spec) + 0.06
   const offset = 0.045
   const frames = pointsAlongRing(ctx.curve, offset, LED_MODULE_WIDTH_M)
-  const gap = 0.03
+  const gap = 0.035
+  const rails = ctx.parts.get('court', 'adFrame')
+  // Continuous rails above and below the modules, and a seam between neighbouring modules.
+  sweepRing(rails, ctx.ring, [
+    [0.035, base + LED_BAND_HEIGHT_M],
+    [0.035, base + LED_BAND_HEIGHT_M + 0.07],
+    [0.19, base + LED_BAND_HEIGHT_M + 0.07],
+  ])
+  sweepRing(rails, ctx.ring, [
+    [0.035, base - 0.06],
+    [0.035, base + 0.02],
+  ])
   frames.forEach((a, i) => {
     const b = frames[(i + 1) % frames.length]!
     const dx = b.x - a.x
@@ -124,6 +140,18 @@ function addLedBand(ctx: ArchitectureContext): void {
       },
       mid,
       false,
+    )
+    rails.box(
+      a.x,
+      base + LED_BAND_HEIGHT_M / 2,
+      a.z,
+      0.04,
+      LED_BAND_HEIGHT_M / 2,
+      0.05,
+      yawOfNormal(a),
+      {
+        bottom: false,
+      },
     )
   })
 }

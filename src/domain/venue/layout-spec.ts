@@ -43,7 +43,39 @@ const SuperellipseCurve = z
   })
   .strict()
 
-export const CurveSpecSchema = z.discriminatedUnion('kind', [RoundedRectCurve, SuperellipseCurve])
+/**
+ * Rounded octagon: a rectangle whose four corners are cut by 45 degree chamfers, every vertex
+ * softened by a fillet. Rows are MITERED offsets (straight sides stay straight and the chamfers
+ * lengthen with distance from the court) instead of parallel offsets, which would turn every corner
+ * into a big arc and make the outer tiers oval. See docs/stadium-3d.md.
+ */
+const ChamferedRectCurve = z
+  .object({
+    kind: z.literal('chamfered_rect'),
+    /** Half extent along X at the reference curve (the sharp polygon's flat ends), metres. */
+    halfLengthM: positive.max(500),
+    /** Half extent along Z at the reference curve, metres. */
+    halfWidthM: positive.max(500),
+    /** Leg of each chamfer along both axes, measured at the sharp polygon vertex. */
+    chamferM: z.number().min(0.5).max(200),
+    /** Fillet radius at every vertex of the reference curve (offset 0). */
+    cornerRadiusM: z.number().min(0.2).max(100),
+    /** Fillet radius gained per metre of offset: a row at offset d has radius cornerRadiusM + growth * d. */
+    cornerGrowth: z.number().min(0).max(1).default(0),
+    /** Segments per 45 degree fillet arc. */
+    arcSegments: z.number().int().min(4).max(256).default(16),
+  })
+  .strict()
+  .refine((c) => c.chamferM < Math.min(c.halfLengthM, c.halfWidthM), {
+    message: 'chamferM must be smaller than both half extents',
+    path: ['chamferM'],
+  })
+
+export const CurveSpecSchema = z.discriminatedUnion('kind', [
+  RoundedRectCurve,
+  SuperellipseCurve,
+  ChamferedRectCurve,
+])
 
 const bandId = z.string().regex(/^[a-z][a-z0-9_]{0,23}$/)
 

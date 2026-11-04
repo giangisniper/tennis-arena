@@ -17,6 +17,13 @@ export interface RingFrame {
   /** Unit outward normal. */
   readonly nx: number
   readonly nz: number
+  /**
+   * Direction a row's displacement takes per metre of offset (the section-boundary ray). Equal to the
+   * normal on parallel-offset curves; longer and tilted on the chamfers of a mitered curve. Frames
+   * that do not come from a curve parameter (pointsAlongRing) omit it, meaning "the normal".
+   */
+  readonly wx?: number
+  readonly wz?: number
 }
 
 /**
@@ -25,6 +32,7 @@ export interface RingFrame {
  */
 export function ringParameters(curve: PlanCurve, cornerSegments = 24): number[] {
   const us: number[] = []
+  if (curve.nodeU) return [...curve.nodeU] // a mitered curve: keep every node (fillets, stretches)
   if (curve.landmarks.length === 0) {
     const n = Math.max(64, cornerSegments * 8)
     for (let i = 0; i <= n; i++) us.push(i / n)
@@ -53,7 +61,19 @@ export function frameAtU(curve: PlanCurve, u: number, offset: number): RingFrame
   const norm = Math.hypot(nx, nz) || 1
   nx /= norm
   nz /= norm
-  return { x: lerp(curve.x) + offset * nx, z: lerp(curve.z) + offset * nz, nx, nz }
+  if (curve.parallel) {
+    return {
+      x: lerp(curve.x) + offset * nx,
+      z: lerp(curve.z) + offset * nz,
+      nx,
+      nz,
+      wx: nx,
+      wz: nz,
+    }
+  }
+  const wx = lerp(curve.wx)
+  const wz = lerp(curve.wz)
+  return { x: lerp(curve.x) + offset * wx, z: lerp(curve.z) + offset * wz, nx, nz, wx, wz }
 }
 
 /** Samples of the ring at one offset, cached, for repeated sweeps at the same distance. */
@@ -170,10 +190,12 @@ export function ribbon(
 ): void {
   const tx = -frame.nz
   const tz = frame.nx
+  const wx = frame.wx ?? frame.nx
+  const wz = frame.wz ?? frame.nz
   const at = (offset: number, y: number, side: number): Vec3 => [
-    frame.x + offset * frame.nx + side * halfWidth * tx,
+    frame.x + offset * wx + side * halfWidth * tx,
     y,
-    frame.z + offset * frame.nz + side * halfWidth * tz,
+    frame.z + offset * wz + side * halfWidth * tz,
   ]
   // `frame` is on the reference curve; offsets are relative to it.
   builder.quad(

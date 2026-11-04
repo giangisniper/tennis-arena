@@ -33,15 +33,19 @@ export function addBoxes(ctx: ArchitectureContext): void {
     const material = trimFor(box.tags)
     const trim = parts.get('boxes', material)
     const frame = frameAtU(curve, box.span.u0, 0)
-    const yaw = yawOfNormal(frame)
+    // Partitions run along the section-boundary ray, which tilts on the chamfers of a mitered bowl.
+    const wx = frame.wx ?? frame.nx
+    const wz = frame.wz ?? frame.nz
+    const wLength = Math.hypot(wx, wz)
+    const yaw = yawOfNormal({ nx: wx / wLength, nz: wz / wLength })
 
     // Partition between this box and the previous one.
-    const length = (back - front) / 2
+    const length = ((back - front) / 2) * wLength
     const mid = (back + front) / 2
     walls.box(
-      frame.x + mid * frame.nx,
+      frame.x + mid * wx,
       y0 + BOX_HEIGHT / 2,
-      frame.z + mid * frame.nz,
+      frame.z + mid * wz,
       0.05,
       BOX_HEIGHT / 2,
       length,
@@ -49,9 +53,9 @@ export function addBoxes(ctx: ArchitectureContext): void {
       { bottom: false },
     )
     trim.box(
-      frame.x + mid * frame.nx,
+      frame.x + mid * wx,
       y0 + BOX_HEIGHT + 0.03,
-      frame.z + mid * frame.nz,
+      frame.z + mid * wz,
       0.08,
       0.035,
       length,
