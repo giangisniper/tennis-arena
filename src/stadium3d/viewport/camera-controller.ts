@@ -138,7 +138,11 @@ export class CameraController {
     )
     this.controls.update()
     if (camera.position.y < CAMERA_LIMITS.minCameraY) camera.position.y = CAMERA_LIMITS.minCameraY
-    this.o.getStadium()?.updateMarkerScale(camera.position.distanceTo(target))
+    const stadium = this.o.getStadium()
+    if (stadium) {
+      stadium.updateLod(camera.position)
+      stadium.updateMarkerScale(camera.position.distanceTo(target))
+    }
   }
 
   /** Current camera position, orbit target and distance (diagnostics and tests). */

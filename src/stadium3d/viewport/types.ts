@@ -31,6 +31,8 @@ export interface ViewportDiagnostics {
   readonly canvasWidth: number
   readonly canvasHeight: number
   readonly scene: StadiumSceneStats
+  /** Seat triangles drawn right now (after level-of-detail), not the worst case. */
+  readonly liveSeatTriangles: number
   readonly camera: {
     readonly position: readonly [number, number, number]
     readonly target: readonly [number, number, number]

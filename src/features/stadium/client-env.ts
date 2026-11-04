@@ -44,7 +44,9 @@ export function readClientEnv(): ClientEnv {
 export function readStadiumData(): DataState {
   if (!data) {
     try {
+      performance.mark('cc:load-data:start')
       data = { status: 'ready', data: loadStadiumData() }
+      performance.measure('cc:load-data', 'cc:load-data:start')
     } catch (error) {
       data = {
         status: 'error',

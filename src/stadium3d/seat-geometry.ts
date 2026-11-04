@@ -2,6 +2,9 @@ import { BufferGeometry, Float32BufferAttribute } from 'three'
 import { MeshBuilder, type Vec3 } from './mesh-builder'
 import type { SeatDetail } from './quality'
 
+/** Chair detail levels: the quality presets' three, plus the far-distance wedge (LOD only). */
+export type ChairDetail = SeatDetail | 'far'
+
 /**
  * One low-poly stadium chair, shared by every instance. Local frame: origin at the cushion centre,
  * the chair FACES +Z, +Y up, the floor is 0.40 m below the origin (SEAT_CUSHION_HEIGHT_M).
@@ -23,7 +26,36 @@ export interface ChairData {
 const FABRIC = 1
 const FRAME = 0.3
 
-export function buildChairData(detail: SeatDetail): ChairData {
+/**
+ * Far-distance stand-in: ONE sloped wedge (cushion at the front rising to the back top), 10
+ * triangles. At the distances where it is used a chair is a few pixels, so colour and silhouette
+ * are all that matter.
+ */
+function farChair(): ChairData {
+  const wedge = new MeshBuilder()
+  wedge.hexahedron(
+    [
+      [-0.21, -0.04, -0.22],
+      [0.21, -0.04, -0.22],
+      [0.21, 0.5, -0.28],
+      [-0.21, 0.5, -0.28],
+      [-0.21, -0.04, 0.22],
+      [0.21, -0.04, 0.22],
+      [0.21, 0.04, 0.22],
+      [-0.21, 0.04, 0.22],
+    ],
+    { bottom: false },
+  )
+  const positions = wedge.toFloat32Array()
+  return {
+    positions,
+    tints: new Float32Array(positions.length).fill(FABRIC),
+    triangles: positions.length / 9,
+  }
+}
+
+export function buildChairData(detail: ChairDetail): ChairData {
+  if (detail === 'far') return farChair()
   const fabric = new MeshBuilder()
   const frame = new MeshBuilder()
 
@@ -65,7 +97,7 @@ export function buildChairData(detail: SeatDetail): ChairData {
   return { positions, tints, triangles: positions.length / 9 }
 }
 
-export function createChairGeometry(detail: SeatDetail): BufferGeometry {
+export function createChairGeometry(detail: ChairDetail): BufferGeometry {
   const data = buildChairData(detail)
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(data.positions, 3))

@@ -269,6 +269,74 @@ describe('stadium scene: picking through the scene', () => {
   })
 })
 
+describe('seat level of detail (chunk-level LOD)', () => {
+  it('draws every chunk as the 10-triangle wedge from the default overview distance', () => {
+    const scene = make()
+    const full = scene.liveSeatTriangles
+    expect(full).toBe(scene.stats.chairTriangles * 11588) // starts at full detail
+    scene.updateLod({ x: -100, y: 100, z: 130 })
+    expect(scene.liveSeatTriangles).toBe(scene.stats.farChairTriangles * 11588)
+    expect(scene.stats.farChairTriangles).toBe(10)
+    expect(scene.liveSeatTriangles).toBeLessThan(full / 3)
+    const geometries = new Set(scene.seatMeshes.map((m) => m.geometry))
+    expect(geometries.size).toBe(1)
+  })
+
+  it('keeps the full chair for chunks near the camera and the wedge for the rest', () => {
+    const scene = make()
+    scene.updateLod({ x: -45, y: 8, z: 0 }) // against the west stand
+    const near = scene.seatMeshes.filter((m) => m.geometry.getAttribute('position').count > 30)
+    const far = scene.seatMeshes.filter((m) => m.geometry.getAttribute('position').count <= 30)
+    expect(near.length).toBeGreaterThan(5)
+    expect(far.length).toBeGreaterThan(5)
+    expect(near.length + far.length).toBe(scene.seatMeshes.length)
+    // The chunks that are near are physically close to that camera.
+    for (const mesh of near) {
+      const c = mesh.boundingSphere!.center
+      expect(Math.hypot(c.x + 45, c.y - 8, c.z) - mesh.boundingSphere!.radius).toBeLessThan(
+        QUALITY_PRESETS.balanced.lodNearDistance * 1.1,
+      )
+    }
+  })
+
+  it('does not flicker: inside the hysteresis band a chunk keeps its current detail', () => {
+    const scene = make()
+    const mesh = scene.seatMeshes[0]!
+    const c = mesh.boundingSphere!.center
+    const r = mesh.boundingSphere!.radius
+    const near = QUALITY_PRESETS.balanced.lodNearDistance
+    const at = (edge: number) => ({ x: c.x + (r + edge), y: c.y, z: c.z })
+    scene.updateLod(at(near * 0.5)) // clearly near -> full
+    const full = mesh.geometry
+    scene.updateLod(at(near * 1.04)) // inside the band: stays full
+    expect(mesh.geometry).toBe(full)
+    scene.updateLod(at(near * 1.5)) // clearly far -> wedge
+    const wedge = mesh.geometry
+    expect(wedge).not.toBe(full)
+    scene.updateLod(at(near * 0.96)) // inside the band: stays wedge
+    expect(mesh.geometry).toBe(wedge)
+  })
+
+  it('never changes instance counts, matrices or seat mapping', () => {
+    const scene = make()
+    const before = scene.seatMeshes.map((m) => [m.count, m.instanceMatrix.array[12]])
+    scene.updateLod({ x: -100, y: 100, z: 130 })
+    scene.updateLod({ x: -45, y: 8, z: 0 })
+    expect(scene.seatMeshes.map((m) => [m.count, m.instanceMatrix.array[12]])).toEqual(before)
+    expect(scene.seatMeshes.reduce((n, m) => n + m.count, 0)).toBe(11588)
+  })
+
+  it('disposes the far-distance geometry with the scene', () => {
+    const scene = new StadiumScene(data, QUALITY_PRESETS.low)
+    scene.updateLod({ x: -100, y: 100, z: 130 })
+    const wedge = scene.seatMeshes[0]!.geometry
+    const spy = vi.fn()
+    wedge.addEventListener('dispose', spy)
+    scene.dispose()
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('Three.js resource cleanup', () => {
   it('disposes every geometry, material and instanced mesh it created, exactly once', () => {
     const scene = new StadiumScene(data, QUALITY_PRESETS.low)

@@ -18,6 +18,8 @@ export interface QualityPreset {
   readonly shadows: boolean
   readonly shadowMapSize: number
   readonly seatDetail: SeatDetail
+  /** Seat chunks nearer than this (metres from the camera) draw the full chair; others a simple wedge. */
+  readonly lodNearDistance: number
   readonly architectureDetail: SeatDetail
   readonly antialias: boolean
   readonly maxInstancesPerChunk: number
@@ -32,6 +34,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityName, QualityPreset>> = {
     shadows: true,
     shadowMapSize: 2048,
     seatDetail: 'high',
+    lodNearDistance: 85,
     architectureDetail: 'high',
     antialias: true,
     maxInstancesPerChunk: 512,
@@ -44,6 +47,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityName, QualityPreset>> = {
     shadows: false,
     shadowMapSize: 1024,
     seatDetail: 'medium',
+    lodNearDistance: 55,
     architectureDetail: 'medium',
     antialias: true,
     maxInstancesPerChunk: 512,
@@ -56,6 +60,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityName, QualityPreset>> = {
     shadows: false,
     shadowMapSize: 512,
     seatDetail: 'low',
+    lodNearDistance: 38,
     architectureDetail: 'low',
     antialias: false,
     maxInstancesPerChunk: 512,

@@ -20,7 +20,9 @@ export function mountStadium(
   quality: QualityPreset,
   invalidate: () => void,
 ): MountedStadium {
+  performance.mark('cc:build-scene:start')
   const stadium = new StadiumScene(data, quality)
+  performance.measure('cc:build-scene', 'cc:build-scene:start')
   stadium.requestRender = invalidate
   const previousBackground = scene.background
   const previousFog = scene.fog

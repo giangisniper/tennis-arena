@@ -186,7 +186,10 @@ test.describe('3D arena', () => {
     expect(zoomed.distance).toBeLessThan(dragged.distance)
   })
 
-  test('a quality change rebuilds the scene with lighter or heavier chairs', async ({ page }) => {
+  test('a quality change rebuilds the scene and releases the old GPU resources', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000)
     await openArena(page, '&quality=low')
     const low = await diagnostics(page)
     await page.getByLabel('Quality').selectOption('high')
@@ -196,6 +199,25 @@ test.describe('3D arena', () => {
     const high = await diagnostics(page)
     expect(high.scene.seats).toBe(11_588)
     expect(low.scene.chairTriangles).toBeLessThan(high.scene.chairTriangles)
+
+    // Round trip back to the first preset: the renderer must hold the same number of geometries
+    // as before, i.e. nothing from the discarded scenes is still alive on the GPU side.
+    await page.getByLabel('Quality').selectOption('low')
+    await expect
+      .poll(async () => (await diagnostics(page)).scene.chairTriangles, { timeout: 30_000 })
+      .toBe(low.scene.chairTriangles)
+    await page.waitForFunction(() => (window.__courtCrowd?.diagnostics().drawCalls ?? 0) > 0)
+    await expect
+      .poll(async () => (await diagnostics(page)).geometries, { timeout: 15_000 })
+      .toBe(low.geometries)
+  })
+
+  test('draws nothing while the scene is still (demand rendering)', async ({ page }) => {
+    await openArena(page)
+    await page.waitForTimeout(2500) // let any camera damping finish
+    const before = (await diagnostics(page)).frame
+    await page.waitForTimeout(3000)
+    expect((await diagnostics(page)).frame).toBe(before)
   })
 })
 

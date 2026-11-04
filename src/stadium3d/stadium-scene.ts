@@ -49,6 +49,8 @@ export interface StadiumSceneStats {
   /** Draw calls per frame with everything visible (seat chunks + architecture + marker). */
   readonly drawCalls: number
   readonly chairTriangles: number
+  /** Triangles of the far-distance chair stand-in (10). */
+  readonly farChairTriangles: number
 }
 
 /** Linear colours for the hover and selection highlights (above 1 reads as bright white-hot). */
@@ -81,6 +83,12 @@ export class StadiumScene {
   private readonly colors: Float32Array
   private readonly colorSource: { seatCount: number; tier: Uint8Array; statuses: Uint8Array }
   private readonly seatGeometry: BufferGeometry
+  private readonly farGeometry: BufferGeometry
+  private readonly lodNear: number
+  /** Per chunk: true while it draws the far stand-in. */
+  private readonly chunkIsFar: boolean[] = []
+  private chairTriangles = 0
+  private farChairTriangles = 0
   private readonly seatMaterial: MeshStandardMaterial
   private readonly archMaterials: Record<string, Material>
   private readonly ownedGeometries: BufferGeometry[] = []
@@ -109,6 +117,10 @@ export class StadiumScene {
     fillSeatColors(this.colors, this.colorSource, this.mode, this.isolate)
 
     this.seatGeometry = createChairGeometry(quality.seatDetail)
+    this.farGeometry = createChairGeometry('far')
+    this.lodNear = quality.lodNearDistance
+    this.chairTriangles = buildChairData(quality.seatDetail).triangles
+    this.farChairTriangles = buildChairData('far').triangles
     this.seatMaterial = createSeatMaterial()
     const seats = new Group()
     seats.name = 'seats'
@@ -133,6 +145,7 @@ export class StadiumScene {
       mesh.computeBoundingSphere()
       seats.add(mesh)
       this.seatMeshes.push(mesh)
+      this.chunkIsFar.push(false)
     }
     this.root.add(seats)
 
@@ -204,7 +217,7 @@ export class StadiumScene {
     this.root.add(this.marker)
 
     // ---- Statistics ------------------------------------------------------------------------
-    const chairTriangles = buildChairData(quality.seatDetail).triangles
+    const chairTriangles = this.chairTriangles
     this.stats = {
       seats: layout.seatCount,
       seatChunks: this.chunkPlan.chunks.length,
@@ -213,6 +226,7 @@ export class StadiumScene {
       architectureTriangles,
       drawCalls: this.chunkPlan.chunks.length + this.architectureMeshes.length + 2,
       chairTriangles,
+      farChairTriangles: this.farChairTriangles,
     }
   }
 
@@ -318,6 +332,46 @@ export class StadiumScene {
     if (chunkId !== undefined) this.seatMeshes[chunkId]!.instanceColor!.needsUpdate = true
   }
 
+  // ---- Level of detail -------------------------------------------------------------------------
+
+  /**
+   * Chunk-level LOD: a seat chunk far from the camera draws a 10-triangle wedge instead of the
+   * full chair (a chair is a few pixels there); a nearby chunk draws the full chair. Switching
+   * only swaps the mesh's geometry: instance counts, matrices, colours and seat mapping are
+   * untouched. 8% hysteresis stops chunks flickering at the threshold. Call once per frame.
+   */
+  updateLod(camera: { readonly x: number; readonly y: number; readonly z: number }): void {
+    if (this.disposed) return
+    for (let i = 0; i < this.seatMeshes.length; i++) {
+      const mesh = this.seatMeshes[i]!
+      const sphere = mesh.boundingSphere
+      if (!sphere) continue
+      const edge =
+        Math.hypot(
+          sphere.center.x - camera.x,
+          sphere.center.y - camera.y,
+          sphere.center.z - camera.z,
+        ) - sphere.radius
+      const far = this.chunkIsFar[i]!
+      const wantFar = far ? edge > this.lodNear * 0.92 : edge > this.lodNear * 1.08
+      if (wantFar !== far) {
+        this.chunkIsFar[i] = wantFar
+        mesh.geometry = wantFar ? this.farGeometry : this.seatGeometry
+      }
+    }
+  }
+
+  /** Seat triangles in the current frame's geometry (chunks near the camera are heavier). */
+  get liveSeatTriangles(): number {
+    let triangles = 0
+    for (let i = 0; i < this.seatMeshes.length; i++) {
+      triangles +=
+        this.seatMeshes[i]!.count *
+        (this.chunkIsFar[i]! ? this.farChairTriangles : this.chairTriangles)
+    }
+    return triangles
+  }
+
   // ---- Picking ---------------------------------------------------------------------------------
 
   /**
@@ -347,6 +401,7 @@ export class StadiumScene {
     this.disposed = true
     for (const mesh of this.seatMeshes) mesh.dispose()
     this.seatGeometry.dispose()
+    this.farGeometry.dispose()
     this.seatMaterial.dispose()
     for (const geometry of this.ownedGeometries) geometry.dispose()
     for (const material of this.ownedMaterials) material.dispose()

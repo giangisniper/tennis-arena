@@ -30,6 +30,7 @@
     "layout:docs": "node scripts/layout/cli.ts docs",
     "layout:bench": "node --expose-gc scripts/layout/cli.ts bench",
     "layout:lock": "node scripts/layout/cli.ts lock",
+    "bench:3d": "node scripts/bench/stadium.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm guard && pnpm test && pnpm build && pnpm guard:build"
   },
   "dependencies": {

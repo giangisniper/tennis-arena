@@ -11,6 +11,7 @@ const EMPTY_STATS = {
   architectureTriangles: 0,
   drawCalls: 0,
   chairTriangles: 0,
+  farChairTriangles: 0,
 } as const
 
 /**
@@ -59,6 +60,7 @@ export class ViewportHub {
       canvasWidth: gl?.domElement.width ?? 0,
       canvasHeight: gl?.domElement.height ?? 0,
       scene: this.stadium?.stats ?? EMPTY_STATS,
+      liveSeatTriangles: this.stadium?.liveSeatTriangles ?? 0,
       camera: this.camera?.pose() ?? null,
     }
   }
