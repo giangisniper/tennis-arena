@@ -5,7 +5,10 @@
  * Sponsor seats are a distinct inventory class and are never claimable through the ordinary
  * community path. Sponsors cannot buy points, ranking, winners or fan data.
  */
-export type SeatInventoryClass = 'community' | 'sponsor_reserved' | 'sponsor_prize_pool' | 'house'
+import type { SeatInventory } from '../seats/enums.ts'
+
+/** The canonical inventory vocabulary lives in the seat domain (M1); this is an alias. */
+export type SeatInventoryClass = SeatInventory
 
 export type AdPlacementKind =
   'led_board' | 'courtside_board' | 'court_surface' | 'facade' | 'box_signage'
