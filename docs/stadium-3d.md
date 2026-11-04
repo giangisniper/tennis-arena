@@ -1,0 +1,271 @@
+# The 3D stadium (M2)
+
+The homepage is the interactive Arthur Ashe-inspired arena: 11,588 real 3D seats on the M1 layout,
+a procedural court, bowls, boxes, shell and an open roof structure, with hover, selection, filters
+and a camera. It is client-side only (the site stays a static export), makes no network request,
+and uses no paid or external asset.
+
+> Unofficial concept. Original, procedural geometry; no tournament marks, logos or sponsor
+> names. All occupancy and holders are fictional **DEMO DATA**.
+
+![Default three-quarter view](stadium-3d/desktop-1440-default.jpg)
+
+| Court focus                                       | Roof off                                                   |
+| ------------------------------------------------- | ---------------------------------------------------------- |
+| ![Court view](stadium-3d/desktop-1440-court.jpg)  | ![Roof off](stadium-3d/desktop-1440-roof-off.jpg)          |
+| **Top-down**                                      | **Tier mode, VIP isolated, seat selected**                 |
+| ![Top-down](stadium-3d/desktop-1440-top-down.jpg) | ![VIP seat](stadium-3d/desktop-1440-vip-seat-selected.jpg) |
+
+| 1280 px                                     | Tablet 820 px                             | Phone 390 px                             | Phone, seat selected                                    |
+| ------------------------------------------- | ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------- |
+| ![1280](stadium-3d/laptop-1280-default.jpg) | ![820](stadium-3d/tablet-820-default.jpg) | ![390](stadium-3d/phone-390-default.jpg) | ![390 selected](stadium-3d/phone-390-seat-selected.jpg) |
+
+## How it uses the M1 engine
+
+Nothing in `src/domain` or `src/venues` changed. The page does in the browser what the tests and
+scripts do in Node (`src/features/stadium/load-stadium-data.ts`):
+
+1. `createArthurAsheVenue()` gives the venue definition and layout spec.
+2. `generateSeatLayout()` regenerates the layout (about 80 ms in the benchmark browser, including
+   the occupancy; 22 ms in Node). The layout is **not** shipped as a file: it is deterministic.
+3. The result is checked against the committed `layout.lock.json`.
+   - The **identity hash** (a function of seat codes only, integer arithmetic) must match, or the
+     page refuses to show seats. This is the guard that a seat code can never silently change.
+   - The **geometry hash** covers millimetre positions computed with `Math.sin/cos`. A different
+     JS engine could in principle round one differently, so a mismatch there is reported as a
+     warning in the data object (`lockCheck.geometryMatchesLock`), never as a failure.
+4. `generateDemoOccupancy()` with `ASHE_DEMO_OCCUPANCY_OPTIONS` gives the fictional occupancy,
+   validated against the layout (`assertSnapshotMatchesLayout`, `validateOccupancy`).
+
+Geometry, inventory and occupancy stay separate objects: the scene reads positions and yaw from
+the layout, tier from the layout, and status from the occupancy snapshot; the holder (demo) is
+looked up by seat **code**.
+
+### Coordinates
+
+The renderer uses the M1 coordinate system unchanged (`docs/venue-data-model.md`), so no
+conversion exists anywhere: metres, +Y up, origin at the court centre, court 23.77 m along **X**,
+east = +X, north = -Z. A seat's model faces local +Z and `yaw` rotates it about +Y, so the render
+matrix of a seat is exactly the Three.js matrix of `rotation.y = yaw` plus its position
+(`src/stadium3d/seat-world.ts`). A test checks that every sampled seat faces the court.
+`pitch` is the rake of the terrace under the seat. The chair itself is drawn **level** on its
+tread; the rake is expressed by the stepped terrace geometry built from the same layout spec.
+
+### Identity is never a render index
+
+- A seat's identity is `(venue id, seat code)`. Render indices (a seat's layout index, a chunk id,
+  an instance id) exist only inside one loaded layout and are never stored, shown or sent.
+- `seatIndexOfInstance` / `instanceOfSeat` (`src/stadium3d/seat-chunks.ts`) convert between a
+  chunk's instance and a layout index; the seat code always comes from `seatCodeAt(layout, index)`.
+- A test regenerates the chunk plan at different sizes and verifies that every seat keeps the same
+  code. When a Blender GLB replaces the procedural architecture, or a layout is re-anchored with
+  `identityFrom`, no code, id or occupancy record changes (`docs/venue-asset-spec.md`).
+
+## The procedural architecture
+
+`src/stadium3d/architecture/` turns the venue definition and layout spec into typed arrays, with
+no Three.js and no randomness. Every part is swept along the **same plan curve the seats were
+generated on** (`src/stadium3d/ring.ts`: profile = list of (offset, height), swept around the
+closed curve), so stands, aisles and walls are exactly concentric with the seats they carry.
+
+| Part                       | What is built                                                                                                                                                                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A. Court (`court.ts`)      | 23.77 x 10.97 m blue court, ITF line markings, centre marks, net and posts, umpire chair, darker blue run-off apron, deck under the courtside seats, a low blank barrier with a thin neon edge                                                                                                   |
+| B. Lower bowl (`bowls.ts`) | 12 stepped rows (a tread and a riser per row, heights from the layout spec), tier wall, aisle stair strips at every section boundary (lighter, one tread and one riser per row), neon tier edge, handrail and posts                                                                              |
+| C. Middle bowl             | 6 stepped rows on a raised level, flat concourse deck behind the suite level, a tall tier wall with **lit vomitory doorways** at every other aisle, handrail                                                                                                                                     |
+| D. Upper bowl              | 7 rows, a deck out to the exterior shell, the same wall, doorways and rail treatment                                                                                                                                                                                                             |
+| E. Boxes (`boxes.ts`)      | 70 suite boxes (40 VIP, 26 sponsor reserved, 4 sponsor prize): back wall, partition per box, coloured front trim. VIP trim is **purple**, sponsor trim **magenta**. Open above so the seats stay visible; no logos or names                                                                      |
+| F. Roof (`roof.ts`)        | Open retractable-roof-inspired structure: outer compression ring on 16 masts, inner ring, radial trusses, two parked panel frames with tracks, a lighting catwalk with warm-white fixtures and 12 floodlight banks. Only slim members, so it never hides the bowl. One group, toggled by the HUD |
+| G. Shell (`shell.ts`)      | Battered exterior wall with vertical fins, two neon structural bands, 16 lit entrance doorways, a dark plaza, and the inside face that backs the upper concourse                                                                                                                                 |
+
+Statistics (standard venue): 29 merged meshes (one per group and material), about 29,600 triangles
+at high detail, 23,300 at medium and 16,000 at low; built in about 30 ms. A test checks that all
+coordinates are finite, the court is exactly 23.77 x 10.97 m, the structure stays inside the
+expected footprint, the roof and thin trims are **not** occluders, and that the output is
+deterministic.
+
+`MeshBuilder` (`mesh-builder.ts`) writes position-only triangle soup; materials use flat shading,
+so there are no normal or index buffers and every face stays crisp. All materials render both
+sides, so a profile swept in either direction cannot disappear.
+
+## Seats
+
+- **One shared geometry and one shared material.** A chair is a cushion, a reclined back and, by
+  quality, a pedestal and base plate, armrests and posts: **20, 40 or 80 triangles** (low, medium,
+  high). Vertex tints separate the cushion and back (take the seat colour) from the dark frame.
+- **About 150 `InstancedMesh` chunks.** Seats are contiguous per section in the layout, so a chunk
+  is a contiguous range inside one section (at most 512 instances; the standard venue's sections
+  are all smaller, giving 152 chunks). `seatIndex = chunk.start + instanceId`.
+- **Two venue-wide buffers.** The model matrices (16 floats per seat) and the colours (3 floats per
+  seat, linear RGB) are single `Float32Array`s; every chunk's attributes are `subarray` views of
+  them. Changing colour mode is one pass over the colour array and a re-upload flag per chunk.
+- **Colour modes.** Status (`locked`, `available`, `held`, `claimed` shown as "Claimed (demo)",
+  `sponsor`, `withheld`) and tier (`standard`, `premium`, `front_row`, `courtside`, `vip_box`,
+  `sponsor_box`). Palettes live in `src/stadium3d/palette.ts`; VIP is purple, sponsor magenta.
+  The legend doubles as a **filter**: pressing a category keeps it lit and dims everything else.
+- **Highlights.** Hover and selection write one seat's colour and re-upload only its chunk's colour
+  attribute. The selected seat also gets a beam and a ring that scale with camera distance so it
+  stays visible from the overview.
+- **Level of detail.** A chunk farther than a quality-dependent distance (85 / 55 / 38 m for
+  high / balanced / low, with 8% hysteresis) swaps to a **10-triangle wedge**. Only the chunk's
+  geometry changes; instance counts, matrices, colours and the seat mapping do not.
+
+## Picking
+
+`src/stadium3d/seat-picking.ts` tests the pointer ray against one small sphere per seat (11.6k
+cheap tests, well under a millisecond) directly on the layout positions, instead of raycasting
+hundreds of thousands of instance triangles. The sphere radius grows with distance (about 3 px of
+slack) so far seats stay hoverable, and among overlapping spheres the one **under the cursor**
+wins. Hidden seats are rejected with one raycast against the few architecture meshes that occlude
+(tread, riser, wall, shell), so a seat behind a wall or the shell cannot be selected. The result is
+a layout index, mapped to the stable seat code. Instance ids from Three.js are never used.
+
+Hover is throttled to one pick per animation frame. A click is a short press that did not drag the
+camera; a tap selects on touch.
+
+## Camera and navigation
+
+`CameraController` (`src/stadium3d/viewport/camera-controller.ts`) wraps Three's `OrbitControls`
+(shipped inside `three`, so no CDN-dependent helper library is needed).
+
+- **Mouse and trackpad:** left drag orbits, right drag pans, the wheel (or a trackpad pinch) zooms.
+- **Touch:** one finger orbits, two fingers pinch-zoom and pan.
+- **Buttons:** rotate, zoom in and out, reset and the presets below (rotate buttons are hidden on
+  phones, where the gestures are the primary route).
+- **Keyboard:** the canvas is focusable and OrbitControls' arrow-key panning is enabled; this is
+  library behaviour and is not covered by a test.
+
+Presets (animated with smoothing, instant under `prefers-reduced-motion`): **Reset view** (the
+default elevated three-quarter pose), **Overview**, **Top-down** (north up) and **Court**. Rotate
+and zoom buttons are also provided. Limits (`src/stadium3d/camera-presets.ts`): distance 9 to 250 m,
+polar angle at most 82 degrees (never below the horizon), the orbit target kept inside a box over
+the arena, and the camera never below 2.2 m, so it cannot enter the court or get lost. Damping
+is on. Framing adapts to the viewport's aspect ratio.
+
+## Website
+
+`src/features/stadium/` holds the shell: header with the COURT CROWD wordmark, venue title,
+seat statistics and a **DEMO DATA** badge (repeated over the arena); view options (status/tier,
+roof on/off, graphics quality); the legend and filter; camera controls; the selected-seat panel
+(a side panel on desktop, a bottom sheet on small screens) and a **Go to a seat by code** field,
+which is also the keyboard route to a seat; and the footer with the unofficial-project notice and
+the commerce-disabled build status. The 2D layout inspector (`pnpm layout:debug`) is unchanged.
+
+Layout: on screens 1024 px and wider the HUD overlays the arena (legend and camera controls docked
+at the bottom over the dark shell); below that, the controls stack around the viewport so nothing
+covers it. Tested at 1440, 1280, 820 and 390 px: no horizontal overflow, the arena viewport is
+a usable size, every HUD button is reachable (the element at its centre is itself) and touch
+targets are at least 32 px.
+
+Accessibility: the canvas is focusable and labelled; seat details are plain HTML beside it; every
+control has a text or `aria-label`; selection has `Escape`; and without WebGL 2 the page shows a
+2D information view (seats per zone, the seat-code lookup and details) instead of an empty canvas.
+
+## Performance
+
+Design:
+
+- **Demand rendering** (`frameloop="demand"`): a frame is drawn only when something changed. A
+  still scene draws no frames (checked by an e2e test).
+- **Adaptive pixel ratio**: capped per preset and reduced while the camera moves.
+- **Few draw calls**: about 181 per frame (152 seat chunks, 29 architecture meshes), inside the
+  budget in `docs/venue-asset-spec.md`; per-chunk frustum culling.
+- **Chunk LOD**, shared geometry and material, buffers shared by `subarray` views.
+- **No post-processing, no particles, no bloom.** Shadows only in the "high" preset.
+- **Disposal**: `StadiumScene.dispose()` releases every geometry, material and instanced mesh
+  exactly once. Unit-tested in Node; an e2e test also checks that, after a quality round trip, the
+  renderer's geometry count returns to its starting value.
+- **Lazy loading**: the 949 KiB (249 KiB gzip) chunk with Three.js and React Three Fiber is loaded
+  only in the browser, after the page shell; the initial page JavaScript is 727 KiB (222 KiB gzip).
+
+| Preset   | Pixel ratio cap | Chair (triangles) | Full-chair distance | Shadows | Antialiasing | Default for                |
+| -------- | --------------- | ----------------- | ------------------- | ------- | ------------ | -------------------------- |
+| High     | 2               | 80                | 85 m                | yes     | yes          | opt-in on desktop          |
+| Balanced | 1.5             | 40                | 55 m                | no      | yes          | default                    |
+| Low      | 1               | 20                | 38 m                | no      | no           | small touch screens (auto) |
+
+### Measured results (and what they do not show)
+
+**These are not GPU numbers.** This sandbox has no GPU: headless Chromium renders WebGL in software
+(ANGLE / SwiftShader, Xeon 2.1 GHz, Node 22.23). The figures below are a CPU-rasteriser worst case
+for relative comparison and regression checks. A frame rate on a real GPU has **not** been
+measured and is not claimed. Reproduce with `pnpm build && PW_CHROMIUM_PATH=... pnpm bench:3d`.
+
+Continuous camera motion for 10 s per row, canvas at device pixel ratio 1. "Triangles" is the
+renderer's count for one frame at the default view.
+
+| Viewport | Preset   | Canvas  | Triangles | Draw calls | fps (software) | ms/frame | Idle frames in 3 s |
+| -------- | -------- | ------- | --------- | ---------- | -------------- | -------- | ------------------ |
+| 1280x800 | low      | 960x690 | 131,892   | 181        | 3.5            | 287      | 0                  |
+| 1280x800 | balanced | 960x690 | 139,164   | 181        | 2.7            | 367      | 0                  |
+| 1280x800 | high     | 960x690 | 162,590   | 193        | 1.9            | 524      | 0                  |
+| 390x844  | low      | 372x439 | 131,892   | 181        | 4.3            | 234      | 0                  |
+| 390x844  | balanced | 372x439 | 139,164   | 181        | 3.7            | 269      | 0                  |
+| 390x844  | high     | 372x439 | 162,590   | 193        | 2.9            | 346      | 0                  |
+
+Before the chunk LOD was added, the same run gave 247,772 / 486,804 / 973,750 triangles and
+3.2 / 1.6 / 0.8 fps (desktop low / balanced / high): the LOD cut the default-view triangle count by
+47% (low), 71% (balanced) and 83% (high).
+
+Other measurements: first frame 1.2 to 1.6 s after navigation (all presets) in this browser; venue
+data load (layout plus occupancy) 74 to 116 ms; scene construction 32 to 54 ms; JS heap 18 to
+23 MB.
+
+**What drives the software number.** A controlled experiment in the same browser with plain
+Three.js (no application code, a throwaway test) shows that the software rasteriser's cost is
+dominated by the **number of instances**, not triangles, resolution or antialiasing:
+
+| Plain Three.js, 960x690                          | ms/frame |
+| ------------------------------------------------ | -------- |
+| 181 draw calls, 1 instance each                  | 8        |
+| 181 draw calls x 64 instances (11.6k), 116k tris | 213      |
+| same, 232k triangles                             | 231      |
+| same, 464k triangles                             | 284      |
+| same, 372x439 canvas                             | 193      |
+| same, MSAA on                                    | 208      |
+
+So about 200 ms per frame is a floor of this software renderer for 11.6k instances; the app's
+367 ms (balanced) is that floor plus the architecture's fill cost. A GPU draws the same instances
+in a small fraction of a millisecond. The expectation that real GPUs (including recent phones) run
+this scene smoothly is a **hypothesis**, to be confirmed on the founders' own devices; if a device
+struggles, the Low preset and the "interaction" pixel ratio exist for that.
+
+## Safeguards
+
+- **No network from the app.** The e2e suite asserts zero third-party requests, including while
+  using the arena; `pnpm guard:hosts` scans the built `out/` (which now contains Three.js) and
+  passes. No font, HDRI, decoder or texture is fetched; drei helpers that load from CDNs are
+  deliberately not used (`@react-three/drei` is not installed).
+- **Dependencies added** (all MIT, exact pins; `docs/licenses.md`): `three` 0.187.0,
+  `@react-three/fiber` 9.8.2 (stable v9, not v10), `@types/three` 0.187.0. Transitive packages
+  are MIT, BSD-3-Clause or Apache-2.0.
+- **Commerce remains disabled** and the integrity wall is intact: `src/stadium3d` is a leaf layer
+  (it cannot import features, app, state, data, commerce or dev), checked by lint and the wall
+  tests. The e2e suite asserts there is no donation, store, payment, sign-in or credential UI;
+  the only text field is the seat-code lookup.
+- **Cost**: EUR 0; no service, asset or tool was bought.
+
+## Tests
+
+- `tests/stadium3d/seat-pipeline.test.ts`: stadium data and lock, chunk plan and instance to seat
+  mapping (including regenerated plans), stable ids and codes, status and tier colours, filter
+  dimming, seat world matrices, picking, selected-seat info.
+- `tests/stadium3d/scene.test.ts`: architecture (finite, ITF court, footprint, occluders,
+  determinism, detail levels), chair geometry, instanced scene (counts, shared resources, per-chunk
+  positions and bounds, colours, hover and selection, marker, roof toggle), picking and occlusion,
+  LOD, resource disposal, quality presets.
+- `tests/e2e/`: `smoke.spec.ts` (foundation guarantees, no third-party requests, noindex, no
+  commerce UI), `stadium.spec.ts` (arena counters, selection, hover and click, filters, roof,
+  camera presets and limits, drag and wheel, quality change and cleanup, idle rendering, four
+  responsive layouts, the phone bottom sheet), `webgl-fallback.spec.ts` (WebGL disabled).
+
+## Known limitations
+
+- The architecture is stylised and procedural; it is a stand-in for the later Blender asset
+  (`docs/venue-asset-spec.md`). There are no scoreboard, LED content or crowd.
+- No text or labels in 3D (no font is loaded); section codes appear in the panel, not on stands.
+- Light is a hemisphere plus two directional lights; shadows exist only in High. There is no
+  reflection or bloom, so the "neon" is flat emissive colour.
+- A seat behind a transparent or very thin structure (roof, rails) is still pickable by design.
+- Software-rendered frame rates only; no GPU measurement.
+- `THREE.Clock` deprecation warning in the console comes from React Three Fiber 9.8 internals.

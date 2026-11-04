@@ -10,13 +10,15 @@ venue; more venues are planned later.
 
 ## Status
 
-**M0 (foundation) is merged. M1 (venue contract and seat layout engine) is complete and awaiting
-review. M2 (the 3D stadium) has not started.** This is a private development build: local, EUR 0, no
+**M0 (foundation) and M1 (venue contract and seat layout engine) are merged. M2 (the interactive 3D
+stadium) is complete and awaiting review.** This is a private development build: local, EUR 0, no
 backend, no public hosting, no payment of any kind.
 
-M1 adds a platform-neutral engine that generates, validates, serializes and visualizes a stadium's
-virtual seats: about 11,600 seats for the first (Arthur Ashe-inspired) venue, tested up to 50,000. There
-is still no 3D scene and no homepage content; inspect the layout with the 2D tools below.
+The homepage is now the arena: 11,588 virtual seats of the first (Arthur Ashe-inspired) venue in a
+procedural 3D stadium, with orbit, zoom and camera presets, status and tier colouring, a roof
+toggle, hover and click inspection of every seat, and a seat-code lookup. It runs entirely in the
+browser, makes no network request, and everything shown is demo data. See
+[docs/stadium-3d.md](docs/stadium-3d.md).
 
 ## Principles
 
@@ -52,6 +54,16 @@ pnpm preview
 ```
 
 Open http://127.0.0.1:4173.
+
+## The 3D arena (M2)
+
+`pnpm dev` or `pnpm preview` opens it on the homepage. Useful URL options: `?quality=low|balanced|high`
+and `?diag=1` (exposes renderer counters on `window.__courtCrowd`, used by the benchmark and tests).
+Software-rendered benchmark of the scene (needs a built `out/` and a Chromium):
+
+```bash
+PW_CHROMIUM_PATH=/path/to/chromium pnpm bench:3d
+```
 
 ## Inspect the seat layout (M1)
 
@@ -91,13 +103,16 @@ End-to-end tests need a Chromium. Either run `pnpm exec playwright install chrom
 ## Layout
 
 ```
-src/app/            static-export routes
+src/app/            static-export routes (the homepage renders the stadium)
+src/features/       page features (stadium: HUD, panels, data loading)
+src/stadium3d/      3D scene: seat pipeline, procedural architecture, camera (leaf layer)
 src/config/flags.ts commerce kill-switches (all literal false)
 src/domain/         pure TypeScript domains (shared, seats, venue, commerce, community, partners)
 src/venues/         one package per venue (arthur-ashe), config only
 src/dev/            dev-only tooling (mock payment provider); never imported by shipped code
-scripts/guards/     CI guards; scripts/layout/ layout tooling; scripts/serve-static.ts local server
-tests/              wall, guard and commerce tests; tests/e2e smoke tests
+scripts/guards/     CI guards; scripts/layout/ layout tooling; scripts/bench/ 3D benchmark;
+                    scripts/serve-static.ts local server
+tests/              wall, guard, commerce, seat and 3D tests; tests/e2e browser tests
 docs/               ADRs, costs, licences, professional questions, commerce/partner/privacy design
 data/private/       (git-ignored) personal data stays local
 ```
