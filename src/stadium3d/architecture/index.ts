@@ -1,5 +1,6 @@
 import type { VenueDefinition } from '@/domain/venue/definition'
 import type { LayoutSpec } from '@/domain/venue/layout-spec'
+import { addAdSurfaces, type AdSurface } from './ads'
 import { addBowls } from './bowls'
 import { addBoxes } from './boxes'
 import { addCourt } from './court'
@@ -7,6 +8,7 @@ import { createContext, type ArchPart, type ArchitectureDetail } from './parts'
 import { addRoof } from './roof'
 import { addShell } from './shell'
 
+export type { AdSurface }
 export type { ArchGroup, ArchPart, ArchitectureDetail, MaterialKey } from './parts'
 
 /**
@@ -15,16 +17,31 @@ export type { ArchGroup, ArchPart, ArchitectureDetail, MaterialKey } from './par
  * so it is deterministic and testable in Node. A replacement GLB (docs/venue-asset-spec.md) swaps
  * this module's output; seats, identities and layout are untouched either way.
  */
-export function buildArchitecture(
+export interface ArchitectureModel {
+  readonly parts: ArchPart[]
+  /** Advertising surfaces (neutral, sponsor-ready), in deterministic order. */
+  readonly adSurfaces: readonly AdSurface[]
+}
+
+export function buildArchitectureModel(
   venue: VenueDefinition,
   spec: LayoutSpec,
   detail: ArchitectureDetail = 'high',
-): ArchPart[] {
+): ArchitectureModel {
   const ctx = createContext(venue, spec, detail)
   addCourt(ctx)
   addBowls(ctx)
   addBoxes(ctx)
   addShell(ctx)
   addRoof(ctx)
-  return ctx.parts.toParts()
+  addAdSurfaces(ctx)
+  return { parts: ctx.parts.toParts(), adSurfaces: ctx.ads }
+}
+
+export function buildArchitecture(
+  venue: VenueDefinition,
+  spec: LayoutSpec,
+  detail: ArchitectureDetail = 'high',
+): ArchPart[] {
+  return buildArchitectureModel(venue, spec, detail).parts
 }

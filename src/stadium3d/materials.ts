@@ -18,6 +18,14 @@ function lit(hex: string, roughness = 0.9, metalness = 0.02): MeshStandardMateri
   })
 }
 
+/** Neutral, lightly self-lit placeholder panel (visible at night, carries no brand colour). */
+function panel(hex: string, glowHex: string): MeshStandardMaterial {
+  const m = lit(hex, 0.55, 0.05)
+  m.emissive = new Color(glowHex)
+  m.emissiveIntensity = 1
+  return m
+}
+
 function glow(hex: string, strength: number): MeshBasicMaterial {
   const color = new Color(hex).multiplyScalar(strength)
   return new MeshBasicMaterial({ color, side: DoubleSide })
@@ -60,6 +68,9 @@ export function createArchitectureMaterials(): Record<MaterialKey, Material> {
     portalGlow: glow(SCENE_HEX.portalGlow, 1.0),
     light: glow(SCENE_HEX.light, 2.2),
     ground: lit(SCENE_HEX.ground, 1),
+    adLedFace: panel(SCENE_HEX.adLed, SCENE_HEX.adLedGlow),
+    adBillboardFace: panel(SCENE_HEX.adBillboard, SCENE_HEX.adBillboardGlow),
+    adFrame: lit(SCENE_HEX.adFrame, 0.5, 0.3),
   }
 }
 

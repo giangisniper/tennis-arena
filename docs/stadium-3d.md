@@ -68,18 +68,19 @@ no Three.js and no randomness. Every part is swept along the **same plan curve t
 generated on** (`src/stadium3d/ring.ts`: profile = list of (offset, height), swept around the
 closed curve), so stands, aisles and walls are exactly concentric with the seats they carry.
 
-| Part                       | What is built                                                                                                                                                                                                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A. Court (`court.ts`)      | 23.77 x 10.97 m blue court, ITF line markings, centre marks, net and posts, umpire chair, darker blue run-off apron, deck under the courtside seats, a low blank barrier with a thin neon edge                                                                                                   |
-| B. Lower bowl (`bowls.ts`) | 12 stepped rows (a tread and a riser per row, heights from the layout spec), tier wall, aisle stair strips at every section boundary (lighter, one tread and one riser per row), neon tier edge, handrail and posts                                                                              |
-| C. Middle bowl             | 6 stepped rows on a raised level, flat concourse deck behind the suite level, a tall tier wall with **lit vomitory doorways** at every other aisle, handrail                                                                                                                                     |
-| D. Upper bowl              | 7 rows, a deck out to the exterior shell, the same wall, doorways and rail treatment                                                                                                                                                                                                             |
-| E. Boxes (`boxes.ts`)      | 70 suite boxes (40 VIP, 26 sponsor reserved, 4 sponsor prize): back wall, partition per box, coloured front trim. VIP trim is **purple**, sponsor trim **magenta**. Open above so the seats stay visible; no logos or names                                                                      |
-| F. Roof (`roof.ts`)        | Open retractable-roof-inspired structure: outer compression ring on 16 masts, inner ring, radial trusses, two parked panel frames with tracks, a lighting catwalk with warm-white fixtures and 12 floodlight banks. Only slim members, so it never hides the bowl. One group, toggled by the HUD |
-| G. Shell (`shell.ts`)      | Battered exterior wall with vertical fins, two neon structural bands, 16 lit entrance doorways, a dark plaza, and the inside face that backs the upper concourse                                                                                                                                 |
+| Part                                 | What is built                                                                                                                                                                                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A. Court (`court.ts`)                | 23.77 x 10.97 m blue court, ITF line markings, centre marks, net and posts, umpire chair, darker blue run-off apron, deck under the courtside seats, a low blank barrier with a thin neon edge                                                                                                   |
+| B. Lower bowl (`bowls.ts`)           | 12 stepped rows (a tread and a riser per row, heights from the layout spec), tier wall, aisle stair strips at every section boundary (lighter, one tread and one riser per row), neon tier edge, handrail and posts                                                                              |
+| C. Middle bowl                       | 6 stepped rows on a raised level, flat concourse deck behind the suite level, a tall tier wall with **lit vomitory doorways** at every other aisle, handrail                                                                                                                                     |
+| D. Upper bowl                        | 7 rows, a deck out to the exterior shell, the same wall, doorways and rail treatment                                                                                                                                                                                                             |
+| E. Boxes (`boxes.ts`)                | 70 suite boxes (40 VIP, 26 sponsor reserved, 4 sponsor prize): back wall, partition per box, coloured front trim. VIP trim is **purple**, sponsor trim **magenta**. Open above so the seats stay visible; no logos or names                                                                      |
+| F. Roof (`roof.ts`)                  | Open retractable-roof-inspired structure: outer compression ring on 16 masts, inner ring, radial trusses, two parked panel frames with tracks, a lighting catwalk with warm-white fixtures and 12 floodlight banks. Only slim members, so it never hides the bowl. One group, toggled by the HUD |
+| G. Shell and rear walls (`shell.ts`) | Battered exterior wall with vertical fins, two neon structural bands, 16 lit entrance doorways, a dark plaza, and the inside face that backs the upper concourse                                                                                                                                 |
 
-Statistics (standard venue): 29 merged meshes (one per group and material), about 29,600 triangles
-at high detail, 23,300 at medium and 16,000 at low; built in about 30 ms. A test checks that all
+Statistics (standard venue, after the refinement below): 31 merged meshes (one per group and
+material), about 38,700 triangles at high detail, 30,300 at medium and 21,400 at low; built in
+about 30 to 55 ms. A test checks that all
 coordinates are finite, the court is exactly 23.77 x 10.97 m, the structure stays inside the
 expected footprint, the roof and thin trims are **not** occluders, and that the output is
 deterministic.
@@ -87,6 +88,66 @@ deterministic.
 `MeshBuilder` (`mesh-builder.ts`) writes position-only triangle soup; materials use flat shading,
 so there are no normal or index buffers and every face stays crisp. All materials render both
 sides, so a profile swept in either direction cannot disappear.
+
+## Architectural refinement (founder review of M2)
+
+After reviewing M2 on a Mac, three focused changes were made on this branch. Everything else
+(chairs, boxes and their purple/magenta identities, court, net, umpire chair, lighting, camera
+presets, filters, selection and lookup, layouts, quality presets, LOD) is unchanged.
+
+| View                              | Before                                                            | After                                                           |
+| --------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------- |
+| Overview                          | ![before](stadium-3d/refinement/before-1-overview.jpg)            | ![after](stadium-3d/refinement/after-1-overview.jpg)            |
+| End stand and rear wall           | ![before](stadium-3d/refinement/before-2-end-stand-rear-wall.jpg) | ![after](stadium-3d/refinement/after-2-end-stand-rear-wall.jpg) |
+| Courtside advertising             | ![before](stadium-3d/refinement/before-3-courtside-ads.jpg)       | ![after](stadium-3d/refinement/after-3-courtside-ads.jpg)       |
+| VIP and sponsor boxes (unchanged) | ![before](stadium-3d/refinement/before-4-vip-sponsor-boxes.jpg)   | ![after](stadium-3d/refinement/after-4-vip-sponsor-boxes.jpg)   |
+
+### 1. Rounded-rectangle shape without touching the seats
+
+The seat rows are offsets of the M1 reference curve, so each outward offset also grows the corner
+radius (3.5 m at the court, about 38 m at the upper rim). Seats must stay on those rows, but the
+building around them need not. **No M1 seat position, code, id, count or hash changed** (the lock
+test and a new test assert it).
+
+The envelope (`src/stadium3d/shell-shape.ts`) is its own rounded rectangle with the same footprint
+(the long sides stand exactly where the old wall stood) and a 20 m corner radius instead of about
+40 m. The exterior shell, rear walls and roof rings follow it. The wedge between the round upper rim
+and the squarer envelope is closed by a concourse deck lofted from the rim to the wall base
+(`ParamRing` matches points between the two curves). A test checks that all 11,588 seats stay at
+least 2 m inside the wall face, corners included. Further squaring of the _interior_ seating would
+require changing M1 seat positions (a new layout version with `identityFrom`); that was not done and
+is not needed for the silhouette.
+
+### 2. Taller rear walls
+
+The rear wall is 36 m high behind the end stands and 27.5 m along the long sides (it eases through
+the corners), up from a uniform 27.5 m thin wall. It rises from the same deck as the last tier,
+with a plinth, pilasters every 12.5 m, a cornice and a neon line on its inner face. The wall base is
+at the last row's tread height and the wall stands 2 m or more behind the last seat, so it never
+obstructs a seat. The roof rings and masts were re-seated on the taller wall (still open
+framework, still one toggle).
+
+### 3. Sponsor-ready advertising surfaces (empty)
+
+`src/stadium3d/architecture/ads.ts` builds, and `StadiumScene.adSurfaces` exposes, a registry of
+**89 independent panels**, all neutral grey placeholders (no logo, brand name or artwork):
+
+- 53 **courtside LED modules** (`AAS-AD-LED-001` to `053`): 2.4 m wide, 0.75 m high, in a continuous
+  band on the court barrier, facing the playing area.
+- 36 **rear billboards** (`AAS-AD-REAR-<E|W|N|S>-R<row>-<nn>`): about 11 m x 3.4 m, in the bays between
+  the pilasters on the straight walls; three rows behind each end stand (12 panels per end) and one
+  along each long side (6 per side), always above the last row's sightline.
+
+Each record has an id, kind (`courtside_board` or `led_board`, as in `AdPlacement`), real size,
+centre, facing, the mesh it lives in and its first vertex. Faces carry 0..1 texture coordinates
+and use a dedicated material (`adLedFace`, `adBillboardFace`), so showing a sponsor later is a
+change to that material or an atlas UV remap, not to the architecture or any id. Faces are not
+occluders, so they never affect seat picking. Real sponsor content stays gated by the commerce and
+sponsor rules (ADR 0006); nothing here sells or selects anything.
+
+Measured cost (software rendering only, see the Performance section for the caveat): +2 draw calls
+(181 to 183), about +5% triangles at the default view (balanced 139,164 to 146,174), software
+frame time up about 7% (balanced 367 to 405 ms).
 
 ## Seats
 

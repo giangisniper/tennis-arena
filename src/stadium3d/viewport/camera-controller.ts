@@ -102,6 +102,14 @@ export class CameraController {
     this.moveTo(this.controls.target.clone().add(offset), this.controls.target.clone(), 360)
   }
 
+  /** Moves the camera instantly to an exact pose (repeatable views for screenshots and benchmarks). */
+  setPose(
+    position: readonly [number, number, number],
+    target: readonly [number, number, number],
+  ): void {
+    this.moveTo(new Vector3(...position), new Vector3(...target), 0)
+  }
+
   /** Frames a seat (layout index) at close range, keeping the current viewing direction. */
   focusSeat(index: number): void {
     const p = this.o.seatPositionsMm

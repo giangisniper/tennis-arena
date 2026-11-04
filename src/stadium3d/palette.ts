@@ -37,6 +37,12 @@ export const SCENE_HEX = {
   background: '#070b14',
   fog: '#070b14',
   ground: '#0a1020',
+  /** Neutral placeholder surfaces for future sponsor content: no brand colours. */
+  adLed: '#4b566e',
+  adLedGlow: '#222b3d',
+  adBillboard: '#a3adc0',
+  adBillboardGlow: '#2c3548',
+  adFrame: '#1a2340',
   courtSurface: '#2b6fd1',
   courtApron: '#143c78',
   courtLine: '#f4f7fc',

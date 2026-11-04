@@ -3,7 +3,9 @@ import type { VenueDefinition } from '@/domain/venue/definition'
 import type { LayoutSpec } from '@/domain/venue/layout-spec'
 import { MeshBuilder } from '../mesh-builder'
 import { RingSampler, ringParameters } from '../ring'
+import { createShellShape, type ShellShape } from '../shell-shape'
 import { tierGeometries, type TierGeometry } from '../tiers'
+import type { AdSurface } from './ads'
 
 /** Which part of the venue a piece of geometry belongs to; the roof group is toggled by the HUD. */
 export type ArchGroup = 'court' | 'bowl' | 'boxes' | 'shell' | 'roof'
@@ -31,6 +33,9 @@ export type MaterialKey =
   | 'portalGlow'
   | 'light'
   | 'ground'
+  | 'adLedFace'
+  | 'adBillboardFace'
+  | 'adFrame'
 
 /** Architecture that hides seats behind it. Rails, trims, lights and the roof do not. */
 const OCCLUDING: ReadonlySet<MaterialKey> = new Set([
@@ -50,6 +55,8 @@ export interface ArchPart {
   readonly group: ArchGroup
   readonly material: MaterialKey
   readonly positions: Float32Array
+  /** Texture coordinates, present for advertising faces. */
+  readonly uvs?: Float32Array
   readonly occluder: boolean
   readonly triangles: number
 }
@@ -82,6 +89,7 @@ export class PartSet {
         group,
         material,
         positions: builder.toFloat32Array(),
+        uvs: builder.toUvFloat32Array(),
         occluder: group !== 'roof' && OCCLUDING.has(material),
         triangles: builder.triangleCount,
       })
@@ -98,8 +106,12 @@ export interface ArchitectureContext {
   readonly tiers: readonly TierGeometry[]
   readonly detail: ArchitectureDetail
   readonly parts: PartSet
+  /** Advertising surfaces registered while the architecture is built. */
+  readonly ads: AdSurface[]
   /** Offset of the inner face of the exterior shell (just beyond the last tier). */
   readonly shellInner: number
+  /** Envelope curve for the shell, rear walls and roof (independent of the seat-following curve). */
+  readonly shape: ShellShape
 }
 
 export function createContext(
@@ -110,6 +122,7 @@ export function createContext(
   const curve = buildCurve({ ...spec.curve, samples: Math.min(spec.curve.samples, 2048) })
   const tiers = tierGeometries(spec)
   const last = tiers[tiers.length - 1]
+  const shellInner = (last?.outer ?? 12) + 2.2
   const cornerSegments = detail === 'low' ? 12 : detail === 'medium' ? 18 : 24
   return {
     venue,
@@ -119,6 +132,8 @@ export function createContext(
     tiers,
     detail,
     parts: new PartSet(),
-    shellInner: (last?.outer ?? 12) + 2.2,
+    ads: [],
+    shellInner,
+    shape: createShellShape(spec, shellInner),
   }
 }

@@ -7,6 +7,7 @@ export type Vec3 = readonly [number, number, number]
 
 export class MeshBuilder {
   private readonly data: number[] = []
+  private readonly uvData: number[] = []
 
   get triangleCount(): number {
     return this.data.length / 9
@@ -24,6 +25,28 @@ export class MeshBuilder {
   quad(a: Vec3, b: Vec3, c: Vec3, d: Vec3): void {
     this.tri(a, b, c)
     this.tri(a, c, d)
+  }
+
+  /**
+   * A quad that carries texture coordinates (0..1 across the whole quad) so a sponsor image can
+   * later be mapped onto it. Corners must be ordered bottom-left, bottom-right, top-right, top-left
+   * as seen by the viewer.
+   */
+  uvQuad(a: Vec3, b: Vec3, c: Vec3, d: Vec3): void {
+    this.quad(a, b, c, d)
+    this.uvData.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1)
+  }
+
+  /** Vertices written so far (three per triangle). */
+  get vertexCount(): number {
+    return this.data.length / 3
+  }
+
+  /** Texture coordinates, only if every triangle of this builder has them. */
+  toUvFloat32Array(): Float32Array | undefined {
+    return this.uvData.length === this.vertexCount * 2 && this.uvData.length > 0
+      ? Float32Array.from(this.uvData)
+      : undefined
   }
 
   /**

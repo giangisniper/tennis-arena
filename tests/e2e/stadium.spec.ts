@@ -23,6 +23,7 @@ test.describe('3D arena', () => {
     expect(d.scene.seats).toBe(11_588)
     expect(d.scene.seatChunks).toBeGreaterThan(100)
     expect(d.scene.seatChunks).toBeLessThan(250)
+    expect(d.scene.adPanels).toBeGreaterThanOrEqual(70) // LED modules + rear billboards
     expect(d.drawCalls).toBeGreaterThan(100)
     expect(d.drawCalls).toBeLessThan(260)
     expect(d.triangles).toBeGreaterThan(100_000)

@@ -15,6 +15,11 @@ export interface StadiumViewportHandle {
   orbitBy(azimuthRad: number): void
   /** Frame a seat (by layout index) and keep the orbit target on it. */
   focusSeat(index: number): void
+  /** Instant exact camera pose (subject to the camera limits); for repeatable views. */
+  setPose(
+    position: readonly [number, number, number],
+    target: readonly [number, number, number],
+  ): void
   /** Renderer counters for diagnostics and benchmarks. */
   diagnostics(): ViewportDiagnostics
 }

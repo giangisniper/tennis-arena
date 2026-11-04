@@ -22,7 +22,12 @@ import {
 import type { SeatLayoutBody } from '@/domain/seats/layout'
 import type { VenueDefinition } from '@/domain/venue/definition'
 import type { LayoutSpec } from '@/domain/venue/layout-spec'
-import { buildArchitecture, type ArchGroup, type ArchPart } from './architecture'
+import {
+  buildArchitectureModel,
+  type AdSurface,
+  type ArchGroup,
+  type ArchPart,
+} from './architecture'
 import { createArchitectureMaterials, createSeatMaterial } from './materials'
 import { SCENE_HEX, type ColorMode } from './palette'
 import type { QualityPreset } from './quality'
@@ -49,6 +54,8 @@ export interface StadiumSceneStats {
   /** Draw calls per frame with everything visible (seat chunks + architecture + marker). */
   readonly drawCalls: number
   readonly chairTriangles: number
+  /** Advertising panels (courtside LED modules plus rear billboards). */
+  readonly adPanels: number
   /** Triangles of the far-distance chair stand-in (10). */
   readonly farChairTriangles: number
 }
@@ -74,6 +81,8 @@ export class StadiumScene {
   readonly architectureMeshes: Mesh[] = []
   readonly occluders: Object3D[] = []
   readonly roof = new Group()
+  /** Neutral advertising panels (ids, sizes, positions) ready for sponsor content. */
+  readonly adSurfaces: readonly AdSurface[]
   readonly stats: StadiumSceneStats
 
   /** Set by the viewport; called whenever the picture changed and a frame is needed. */
@@ -164,7 +173,9 @@ export class StadiumScene {
       if (group !== this.roof) this.root.add(group)
     }
     this.root.add(this.roof)
-    const parts = buildArchitecture(data.venue, data.spec, quality.architectureDetail)
+    const model = buildArchitectureModel(data.venue, data.spec, quality.architectureDetail)
+    this.adSurfaces = model.adSurfaces
+    const parts = model.parts
     let architectureTriangles = 0
     for (const part of parts) {
       const mesh = this.meshForPart(part, quality.shadows)
@@ -227,12 +238,14 @@ export class StadiumScene {
       drawCalls: this.chunkPlan.chunks.length + this.architectureMeshes.length + 2,
       chairTriangles,
       farChairTriangles: this.farChairTriangles,
+      adPanels: model.adSurfaces.length,
     }
   }
 
   private meshForPart(part: ArchPart, shadows: boolean): Mesh {
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new Float32BufferAttribute(part.positions, 3))
+    if (part.uvs) geometry.setAttribute('uv', new Float32BufferAttribute(part.uvs, 2))
     geometry.computeBoundingSphere()
     this.ownedGeometries.push(geometry)
     const mesh = new Mesh(geometry, this.archMaterials[part.material])

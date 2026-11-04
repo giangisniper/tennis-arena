@@ -86,12 +86,12 @@ export function addCourt(ctx: ArchitectureContext): void {
   const base = deckY
   sweepRing(parts.get('court', 'ledBoard'), ring, [
     [0.06, base],
-    [0.06, base + 0.55],
-    [0.18, base + 0.55],
+    [0.06, base + 0.85],
+    [0.18, base + 0.85],
     [0.18, base],
   ])
   sweepRing(parts.get('court', 'neon'), ring, [
-    [0.055, base + 0.5],
-    [0.055, base + 0.54],
+    [0.055, base + 0.83],
+    [0.055, base + 0.87],
   ])
 }

@@ -69,15 +69,6 @@ export function addBowls(ctx: ArchitectureContext): void {
     addAisles(ctx, tier)
     if (tier.band.zone !== 'suite' && below) addRail(ctx, tier)
   })
-
-  // Deck behind the last tier, out to the exterior shell.
-  const last = tiers[tiers.length - 1]
-  if (last) {
-    sweepRing(decks, ring, [
-      [last.outer, last.floorLast],
-      [ctx.shellInner, last.floorLast],
-    ])
-  }
 }
 
 /** Neon line along the top of a tier wall, and warm doorways at every other aisle. */

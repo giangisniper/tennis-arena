@@ -12,6 +12,7 @@ const EMPTY_STATS = {
   drawCalls: 0,
   chairTriangles: 0,
   farChairTriangles: 0,
+  adPanels: 0,
 } as const
 
 /**

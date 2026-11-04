@@ -154,6 +154,7 @@ export default function StadiumViewport(props: StadiumViewportProps) {
       zoomBy: (factor) => hub.camera?.zoomBy(factor),
       orbitBy: (angle) => hub.camera?.orbitBy(angle),
       focusSeat: (index) => hub.camera?.focusSeat(index),
+      setPose: (position, target) => hub.camera?.setPose(position, target),
       diagnostics: () => hub.diagnostics(),
     }),
     [hub],
