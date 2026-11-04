@@ -147,3 +147,29 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# ---- COURT CROWD additions (M0) ----
+# Raw social data, evidence images and ledgers contain personal data: never commit them.
+data/private/
+
+# Blender sources stay outside git (exported, optimized GLBs only; see docs/venue-asset-spec.md)
+*.blend
+*.blend1
+
+# Optional local OCR tooling output
+tools/ocr/out/
+tools/ocr/.venv/
+
+# Generated snapshot scratch files
+public/data/*.tmp
+
+# Framework-generated
+next-env.d.ts
+.vercel
+
+# Test output
+playwright-report/
+test-results/
+
+# OS noise
+.DS_Store
