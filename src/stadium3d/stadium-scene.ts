@@ -162,7 +162,7 @@ export class StadiumScene {
     }
 
     // ---- Lights ----------------------------------------------------------------------------
-    const hemisphere = new HemisphereLight(SCENE_HEX.skyLight, SCENE_HEX.groundLight, 1.15)
+    const hemisphere = new HemisphereLight(SCENE_HEX.skyLight, SCENE_HEX.groundLight, 1.45)
     this.key = new DirectionalLight(SCENE_HEX.keyLight, 2.6)
     this.key.position.set(-50, 100, 55)
     this.key.target.position.set(0, 0, 0)

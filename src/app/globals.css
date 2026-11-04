@@ -17,6 +17,11 @@
 
   --color-ball-400: #d7f23b;
 
+  /* Controlled neon accents shared with the 3D scene (src/stadium3d/palette.ts). */
+  --color-neon-400: #3ad0ff;
+  --color-vip-500: #a855f7;
+  --color-sponsor-500: #ec4899;
+
   --color-fog-100: #e8edf7;
   --color-fog-300: #c0cadf;
   --color-fog-400: #9aa8c4;

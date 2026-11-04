@@ -75,7 +75,7 @@ export function cameraPose(name: CameraPresetName, aspect: number): CameraPose {
         target,
         position: along(
           [0, 1, 0.012],
-          clampDistance(fitDistance(ARENA_RADIUS_M * 0.8, safeAspect)),
+          clampDistance(fitDistance(ARENA_RADIUS_M * 0.98, safeAspect)),
           target,
         ),
       }

@@ -19,8 +19,8 @@ export function addRoof(ctx: ArchitectureContext): void {
   const innerY = SHELL_HEIGHT + 9.5
   const steel = parts.get('roof', 'steel')
 
-  sweepRect(steel, ring, outerOffset, outerY, 0.7, 0.7)
-  sweepRect(steel, ring, innerOffset, innerY, 0.45, 0.45)
+  sweepRect(steel, ring, outerOffset, outerY, 0.42, 0.42)
+  sweepRect(steel, ring, innerOffset, innerY, 0.3, 0.3)
 
   // Radial trusses: a vertical web and a top flange from the outer to the inner ring.
   const trussSpacing = detail === 'high' ? 5.5 : detail === 'medium' ? 8 : 12
@@ -48,7 +48,7 @@ function truss(
   oInner: number,
   yInner: number,
 ): void {
-  const h = 0.5
+  const h = 0.32
   // Web: a quad in the plane spanned by the outward normal and +Y.
   const p = (offset: number, y: number): [number, number, number] => [
     frame.x + offset * frame.nx,
@@ -56,7 +56,7 @@ function truss(
     frame.z + offset * frame.nz,
   ]
   b.quad(p(oOuter, yOuter - h), p(oOuter, yOuter + h), p(oInner, yInner + h), p(oInner, yInner - h))
-  ribbon(b, frame, [oOuter, yOuter + h], [oInner, yInner + h], 0.28)
+  ribbon(b, frame, [oOuter, yOuter + h], [oInner, yInner + h], 0.2)
 }
 
 /** Two parked retractable-panel frames over the ends of the venue, plus their tracks. */

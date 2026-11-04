@@ -1,0 +1,60 @@
+import { defaultQuality, isQualityName, type QualityName } from '@/stadium3d/quality'
+import { isWebGL2Available } from '@/stadium3d/viewport/webgl'
+import { loadStadiumData, type StadiumData } from './load-stadium-data'
+
+/**
+ * Browser-only facts the page needs, read through `useSyncExternalStore` (so server rendering and
+ * hydration see `null` and the client then reads these once). Cached: both reads are stable for the
+ * life of the page, and nothing here makes a network request.
+ */
+export interface ClientEnv {
+  readonly webgl2: boolean
+  /** Initial graphics quality: ?quality=, else low on small touch screens, else balanced. */
+  readonly quality: QualityName
+  /** ?diag=1 exposes renderer counters on window.__courtCrowd for benchmarks. */
+  readonly diagnostics: boolean
+}
+
+export type DataState =
+  | { readonly status: 'ready'; readonly data: StadiumData }
+  | { readonly status: 'error'; readonly message: string }
+
+let env: ClientEnv | null = null
+let data: DataState | null = null
+
+export function readClientEnv(): ClientEnv {
+  if (!env) {
+    const params = new URLSearchParams(window.location.search)
+    const requested = params.get('quality')
+    env = {
+      webgl2: isWebGL2Available(),
+      quality: isQualityName(requested)
+        ? requested
+        : defaultQuality({
+            coarsePointer: window.matchMedia('(pointer: coarse)').matches,
+            viewportWidth: window.innerWidth,
+          }),
+      diagnostics: params.get('diag') === '1',
+    }
+  }
+  return env
+}
+
+/** Loads (once) the M1 venue and demo occupancy; about 25 ms for 11,588 seats. */
+export function readStadiumData(): DataState {
+  if (!data) {
+    try {
+      data = { status: 'ready', data: loadStadiumData() }
+    } catch (error) {
+      data = {
+        status: 'error',
+        message: error instanceof Error ? error.message : 'The venue data could not be loaded.',
+      }
+    }
+  }
+  return data
+}
+
+/** Nothing to subscribe to: the values above never change after the first read. */
+export const subscribeNever = (): (() => void) => () => {}
+export const serverSnapshot = (): null => null
