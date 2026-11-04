@@ -25,6 +25,11 @@
     "guard:privacy": "node scripts/guards/cli.ts privacy",
     "guard": "pnpm guard:deps && pnpm guard:hosts && pnpm guard:flags && pnpm guard:licenses && pnpm guard:privacy",
     "guard:build": "node scripts/guards/cli.ts hosts out",
+    "layout:generate": "node scripts/layout/cli.ts generate",
+    "layout:debug": "node scripts/layout/cli.ts debug",
+    "layout:docs": "node scripts/layout/cli.ts docs",
+    "layout:bench": "node --expose-gc scripts/layout/cli.ts bench",
+    "layout:lock": "node scripts/layout/cli.ts lock",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm guard && pnpm test && pnpm build && pnpm guard:build"
   },
   "dependencies": {

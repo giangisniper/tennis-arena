@@ -173,3 +173,6 @@ test-results/
 
 # OS noise
 .DS_Store
+
+# Generated layout artefacts (binary layouts, demo occupancy, debug HTML, benchmark output)
+generated/
