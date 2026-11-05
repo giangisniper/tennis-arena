@@ -1,0 +1,96 @@
+{
+  "note": "Candidate rounded-octagon layout (v2) vs approved rounded-rectangle layout (v1).",
+  "seatCount": {
+    "current": 11588,
+    "candidate": 11588
+  },
+  "sectionCount": {
+    "current": 152,
+    "candidate": 152
+  },
+  "layoutVersion": {
+    "current": 1,
+    "candidate": 2
+  },
+  "identityHash": {
+    "current": "16a89e86cf93a9c90dd8e6bd924e05d688aa143324b87a17ecff6e22db4136ea",
+    "candidate": "16a89e86cf93a9c90dd8e6bd924e05d688aa143324b87a17ecff6e22db4136ea",
+    "equal": true
+  },
+  "geometryHash": {
+    "current": "e6690062165730ee01952ab5aa906a2431f5bfaadc0373eaaed57891fd60e25b",
+    "candidate": "1ea4a36711c5c509aa174d3d18f1f6367a5c06ac777a25898df4d2c328eab20b",
+    "changed": true
+  },
+  "seats": {
+    "total": 11588,
+    "sameSeatCode": 11588,
+    "sameSeatId": 11588,
+    "sameRowSeatTierInventory": 11588,
+    "sameLayoutIndexOrder": true,
+    "moved": 9420,
+    "maxMoveMetres": 2.02
+  },
+  "sectionsIdentical": true,
+  "distribution": {
+    "current": {
+      "tiers": {
+        "standard": 7480,
+        "premium": 2568,
+        "front_row": 788,
+        "courtside": 192,
+        "vip_box": 320,
+        "sponsor_box": 240
+      },
+      "inventories": {
+        "community": 11183,
+        "sponsor_reserved": 208,
+        "sponsor_prize_pool": 32,
+        "house": 45,
+        "withheld": 120
+      }
+    },
+    "candidate": {
+      "tiers": {
+        "standard": 7480,
+        "premium": 2568,
+        "front_row": 788,
+        "courtside": 192,
+        "vip_box": 320,
+        "sponsor_box": 240
+      },
+      "inventories": {
+        "community": 11183,
+        "sponsor_reserved": 208,
+        "sponsor_prize_pool": 32,
+        "house": 45,
+        "withheld": 120
+      }
+    }
+  },
+  "spacingMetres": {
+    "current": {
+      "min": 0.4994897396343592,
+      "p01": 0.5000339988440786,
+      "median": 0.5083276502414559,
+      "max": 0.6698813327746937
+    },
+    "candidate": {
+      "min": 0.503,
+      "p01": 0.503,
+      "median": 0.5212369902453201,
+      "max": 0.692
+    }
+  },
+  "minSeatSpacingMetres": 0.42,
+  "footprintSeatsMetres": {
+    "current": {
+      "x": [-55.525, 55.525],
+      "z": [-46.525, 46.525]
+    },
+    "candidate": {
+      "x": [-55.525, 55.525],
+      "z": [-46.525, 46.525]
+    }
+  }
+}

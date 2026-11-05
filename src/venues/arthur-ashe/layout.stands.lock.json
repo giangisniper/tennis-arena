@@ -1,0 +1,14 @@
+{
+  "A-rounded_rect": {
+    "hash": "e77395926dacd06bac652409df500f5b11dccaedd048a96c73ac05947a11a79d",
+    "identityHash": "16a89e86cf93a9c90dd8e6bd924e05d688aa143324b87a17ecff6e22db4136ea",
+    "seatCount": 11588,
+    "layoutVersion": 3
+  },
+  "A-octagon": {
+    "hash": "6ffe98c7e3f4b8a7b28f34dfef55b93989e955b39c435fcf0e227e2799a92855",
+    "identityHash": "16a89e86cf93a9c90dd8e6bd924e05d688aa143324b87a17ecff6e22db4136ea",
+    "seatCount": 11588,
+    "layoutVersion": 4
+  }
+}

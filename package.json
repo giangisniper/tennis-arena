@@ -30,12 +30,18 @@
     "layout:docs": "node scripts/layout/cli.ts docs",
     "layout:bench": "node --expose-gc scripts/layout/cli.ts bench",
     "layout:lock": "node scripts/layout/cli.ts lock",
+    "layout:candidate": "node scripts/layout/candidate.ts",
+    "layout:stands": "node --import ./scripts/alias-register.mjs scripts/layout/stands.ts",
+    "layout:sightlines": "node --import ./scripts/alias-register.mjs scripts/layout/sightlines.ts",
+    "bench:3d": "node scripts/bench/stadium.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm guard && pnpm test && pnpm build && pnpm guard:build"
   },
   "dependencies": {
+    "@react-three/fiber": "9.8.2",
     "next": "16.4.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "three": "0.187.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -44,6 +50,7 @@
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "0.187.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.5",
     "prettier": "^3.9.10",

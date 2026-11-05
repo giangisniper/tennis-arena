@@ -1,0 +1,10 @@
+{
+  "venue": "arthur-ashe",
+  "shape": "octagon",
+  "layoutVersion": 2,
+  "seatCount": 11588,
+  "sectionCount": 152,
+  "hash": "1ea4a36711c5c509aa174d3d18f1f6367a5c06ac777a25898df4d2c328eab20b",
+  "identityHash": "16a89e86cf93a9c90dd8e6bd924e05d688aa143324b87a17ecff6e22db4136ea",
+  "note": "CANDIDATE lock (rounded octagon). Its identityHash must equal the approved layout.lock.json identityHash. The approved lock is unchanged until the founders approve replacing the layout."
+}

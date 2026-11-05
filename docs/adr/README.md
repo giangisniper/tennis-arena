@@ -12,8 +12,12 @@ decision, and what it costs us. A decision is only changed by a new ADR that sup
 | [0005](0005-zero-cost-policy.md)                | Zero-cost policy                             | Accepted |
 | [0006](0006-commerce-integrity-wall.md)         | Commerce integrity wall                      | Accepted |
 | [0007](0007-seat-layout-format-and-identity.md) | Seat layout format and identity re-anchoring | Accepted |
+| [0008](0008-3d-stadium-rendering.md)            | 3D stadium rendering                         | Accepted |
+| [0009](0009-octagon-bowl-candidate.md)          | Rounded-octagon bowl (candidate)             | Proposed |
+| [0010](0010-court-surround-candidate.md)        | Court surround (candidate)                   | Proposed |
 
 ADRs 0001 to 0006 were approved by the founders as part of the v3 consolidated development
 specification (2026-11-04). ADR 0007 records the concrete formats chosen in M1 for the seat identity
 and layout decisions of ADR 0002. ADRs 0003 and 0004 describe decisions whose implementation arrives
-in later milestones.
+in later milestones. ADR 0008 records the M2 rendering decisions (accepted for M2, pending the
+founders' review of its pull request).

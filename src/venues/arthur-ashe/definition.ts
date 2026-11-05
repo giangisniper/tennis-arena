@@ -16,6 +16,7 @@ import {
   type LayoutSpecInput,
 } from '../../domain/venue/layout-spec.ts'
 import { STANDARD_COURT } from '../../domain/venue/court.ts'
+import { STANDS_DESIGNS, STANDS_RAMP_START_ABS_X_M, type StandsVariant } from './stands.ts'
 import { UNOFFICIAL_DISCLAIMER } from '../../domain/venue/commercial-use.ts'
 
 /**
@@ -29,10 +30,31 @@ import { UNOFFICIAL_DISCLAIMER } from '../../domain/venue/commercial-use.ts'
 export const ARTHUR_ASHE_VENUE_ID = 'fe941a3f-e1ea-4f5e-b38f-d16ecebd63e8'
 export const ARTHUR_ASHE_LAYOUT_VERSION = 1
 
+/** Plan shape of the bowl. "rounded_rect" is the approved v1 layout; "octagon" is the candidate. */
+export type AsheShape = 'rounded_rect' | 'octagon'
+
+/**
+ * Candidate rounded-octagon bowl (layout version 2). The reference curve keeps the same half extents
+ * (21 x 12 m) and the same flat-side lengths (35 m and 17 m between tangent points) as the round
+ * design, so every section starts from the same length; only the corners change, from quarter
+ * circles to 45 degree chamfers with mitered rows.
+ */
+export const OCTAGON = {
+  /** Fillet radius at the court-side reference curve. */
+  cornerRadiusM: 2,
+  /** Fillet radius gained per metre of offset (softer corners on the outer tiers). */
+  cornerGrowth: 0.25,
+  arcSegments: 16,
+} as const
+
 export interface AsheOptions {
   /** Multiplies the number of rows in each bowl (1 = the ~11,500-seat design). Used for tests. */
   readonly scale?: number
   readonly layoutVersion?: number
+  /** Bowl plan shape (default: the approved rounded rectangle). */
+  readonly shape?: AsheShape
+  /** Raised end-stand design (candidate); layout version 3+ (see stands.ts). */
+  readonly stands?: StandsVariant
   readonly curveSamples?: number
   /** Build only these zones (default: all). Lets tests generate small variants of the same venue. */
   readonly includeZones?: readonly SeatZone[]
@@ -207,19 +229,34 @@ export function createArthurAsheVenue(options: AsheOptions = {}): AsheVenue {
   )
   const isStandardDesign = scale === 1 && zones.size === 5
   const stacked = stack(scale)
-  const curveSpec = {
-    kind: 'rounded_rect' as const,
-    halfLengthM: D.curve.halfLengthM,
-    halfWidthM: D.curve.halfWidthM,
-    cornerRadiusM: D.curve.cornerRadiusM,
-    samples: options.curveSamples ?? 8192,
-  }
+  const shape = options.shape ?? 'rounded_rect'
+  const curveSpec =
+    shape === 'octagon'
+      ? {
+          kind: 'chamfered_rect' as const,
+          halfLengthM: D.curve.halfLengthM,
+          halfWidthM: D.curve.halfWidthM,
+          // Tangent points stay where the round design's flat sides ended (3.5 m from the corner).
+          chamferM: D.curve.cornerRadiusM - OCTAGON.cornerRadiusM * Math.tan(Math.PI / 8),
+          cornerRadiusM: OCTAGON.cornerRadiusM,
+          cornerGrowth: OCTAGON.cornerGrowth,
+          arcSegments: OCTAGON.arcSegments,
+        }
+      : {
+          kind: 'rounded_rect' as const,
+          halfLengthM: D.curve.halfLengthM,
+          halfWidthM: D.curve.halfWidthM,
+          cornerRadiusM: D.curve.cornerRadiusM,
+          samples: options.curveSamples ?? 8192,
+        }
   const curve = buildCurve(curveSpec)
-  const landmarks = roundedRectLandmarks(curveSpec)
+  const landmarks =
+    curveSpec.kind === 'rounded_rect' ? roundedRectLandmarks(curveSpec) : curve.landmarks
 
   // Boxes: equal arc-length slots around the suite ring.
   const baseSuiteFirst = stack(1).suite.first
-  const ringLength = (offset: number) => curve.length + 2 * Math.PI * offset
+  const ringLength = (offset: number) =>
+    curve.length + (shape === 'octagon' ? 6.63 : 2 * Math.PI) * offset
   const boxCount =
     scale === 1
       ? D.suite.baseBoxes
@@ -323,7 +360,12 @@ export function createArthurAsheVenue(options: AsheOptions = {}): AsheVenue {
 
   const specInput: LayoutSpecInput = {
     schemaVersion: 1,
-    layoutVersion: options.layoutVersion ?? ARTHUR_ASHE_LAYOUT_VERSION,
+    layoutVersion:
+      options.layoutVersion ??
+      (shape === 'octagon' ? 2 : ARTHUR_ASHE_LAYOUT_VERSION) +
+        (options.stands ? 2 * ('ABC'.indexOf(options.stands) + 1) : 0),
+    endLiftStartAbsXM: options.stands ? STANDS_RAMP_START_ABS_X_M : undefined,
+    endLiftEndAbsXM: options.stands ? D.curve.halfLengthM + 0.8 : undefined,
     curve: curveSpec,
     aisleM: 0.8,
     minSeatSpacingM: 0.42,
@@ -381,7 +423,19 @@ export function createArthurAsheVenue(options: AsheOptions = {}): AsheVenue {
           seatPitchM: D.upper.pitch,
         },
       ] as const
-    ).filter((band) => zones.has(band.zone)),
+    )
+      .filter((band) => zones.has(band.zone))
+      .map((band) =>
+        options.stands
+          ? {
+              ...band,
+              endLiftM:
+                STANDS_DESIGNS[options.stands].lifts[band.zone] -
+                STANDS_DESIGNS[options.stands].baseLifts[band.zone],
+              baseLiftM: STANDS_DESIGNS[options.stands].baseLifts[band.zone],
+            }
+          : band,
+      ),
     targets: isStandardDesign
       ? {
           totalSeats: 11500,

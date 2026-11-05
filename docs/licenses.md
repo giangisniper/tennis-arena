@@ -26,11 +26,14 @@ Rules:
 | react                | 19.3.1        | MIT        | UI library                                   |
 | react-dom            | 19.3.1        | MIT        | UI renderer                                  |
 | zod                  | ^4.6.7        | MIT        | Runtime validation of venue/layout data (M1) |
+| three                | 0.187.0       | MIT        | 3D engine for the stadium scene (M2)         |
+| @react-three/fiber   | 9.8.2         | MIT        | React renderer for Three.js, stable v9 (M2)  |
 | @playwright/test     | ^1.64.1       | Apache-2.0 | End-to-end tests (local only)                |
 | @tailwindcss/postcss | ^4.3.4        | MIT        | Tailwind PostCSS integration                 |
 | @types/node          | ^22.20.5      | MIT        | Node typings                                 |
 | @types/react         | ^19.3.0       | MIT        | React typings                                |
 | @types/react-dom     | ^19.3.0       | MIT        | React DOM typings                            |
+| @types/three         | 0.187.0       | MIT        | Three.js typings (M2)                        |
 | eslint               | ^9.39.5       | MIT        | Linting, including the layering wall         |
 | eslint-config-next   | 16.4.5        | MIT        | Next.js lint rules                           |
 | prettier             | ^3.9.10       | MIT        | Formatting                                   |

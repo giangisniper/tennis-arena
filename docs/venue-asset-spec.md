@@ -3,7 +3,8 @@
 The contract a replacement GLB must satisfy so that swapping the procedural prototype for a
 Blender asset is a configuration change, not a rewrite (ADR 0002, ADR 0007). The seat data side is
 implemented in M1 (`docs/venue-data-model.md`, `docs/seat-layout-format.md`); the GLB side is
-completed in the 3D milestones.
+completed in the 3D milestones. The procedural stand-in that a GLB would replace is described in
+`docs/stadium-3d.md` (ADR 0008).
 
 ## Principles
 
