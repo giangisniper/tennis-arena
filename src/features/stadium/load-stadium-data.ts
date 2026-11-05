@@ -8,7 +8,9 @@ import { createArthurAsheVenue } from '@/venues/arthur-ashe'
 import candidateLock from '@/venues/arthur-ashe/layout.candidate.lock.json'
 import { ASHE_DEMO_OCCUPANCY_OPTIONS } from '@/venues/arthur-ashe/demo'
 import lock from '@/venues/arthur-ashe/layout.lock.json'
-import type { CourtSurround } from '@/stadium3d/architecture'
+import standsLock from '@/venues/arthur-ashe/layout.stands.lock.json'
+import type { CourtSurround, RaisedStandsOptions } from '@/stadium3d/architecture'
+import { STANDS_DESIGNS, type StandsVariant } from '@/venues/arthur-ashe/stands'
 import type { SeatDataSource } from '@/stadium3d/seat-info'
 
 /**
@@ -31,6 +33,9 @@ export interface StadiumData extends SeatDataSource {
   readonly variant: LayoutVariant
   /** Court perimeter variant (independent of the layout variant). */
   readonly courtSurround: CourtSurround
+  /** Raised end-stand candidate (?stands=A|B|C), if any. */
+  readonly stands: StandsVariant | undefined
+  readonly raised: RaisedStandsOptions | undefined
   readonly venue: VenueDefinition
   readonly spec: LayoutSpec
   readonly lockCheck: {
@@ -49,6 +54,7 @@ export class StadiumDataError extends Error {
 export function loadStadiumData(
   variant: LayoutVariant = 'approved',
   courtSurround: CourtSurround = 'approved',
+  stands?: StandsVariant,
 ): StadiumData {
   const approved = createArthurAsheVenue()
   const approvedLayout = generateSeatLayout({ venue: approved.venue, spec: approved.spec })
@@ -78,6 +84,34 @@ export function loadStadiumData(
     }
   }
 
+  let raised: RaisedStandsOptions | undefined
+  if (stands) {
+    const design = STANDS_DESIGNS[stands]
+    const raisedVenue = createArthurAsheVenue({
+      shape: variant === 'candidate' ? 'octagon' : undefined,
+      stands,
+    })
+    venue = raisedVenue.venue
+    spec = raisedVenue.spec
+    // Same identities, vertical-only changes: counts and classification frozen from the approved layout.
+    layout = generateSeatLayout({ venue, spec, identityFrom: approvedLayout })
+    if (layout.identityHash !== lock.identityHash || layout.seatCount !== lock.seatCount) {
+      throw new StadiumDataError(
+        'The raised end-stand layout changed seat identities; refusing to show it.',
+      )
+    }
+    expectedHash =
+      standsLock[
+        `${stands}-${variant === 'candidate' ? 'octagon' : 'rounded_rect'}` as keyof typeof standsLock
+      ].hash
+    raised = {
+      variant: design.variant,
+      wallEndHeightM: design.wallEndHeightM,
+      railHeightM: design.railHeightM,
+      steppedBackdrop: design.steppedBackdrop,
+    }
+  }
+
   const demo = generateDemoOccupancy(layout, ASHE_DEMO_OCCUPANCY_OPTIONS)
   assertSnapshotMatchesLayout(demo.snapshot, layout)
   const problems = validateOccupancy(layout, demo.snapshot)
@@ -87,7 +121,9 @@ export function loadStadiumData(
 
   return {
     variant,
-    courtSurround,
+    courtSurround: stands ? 'candidate' : courtSurround,
+    stands,
+    raised,
     venue,
     spec,
     layout,

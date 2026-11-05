@@ -28,6 +28,7 @@ import {
   type ArchGroup,
   type ArchPart,
   type CourtSurround,
+  type RaisedStandsOptions,
 } from './architecture'
 import { createArchitectureMaterials, createSeatMaterial } from './materials'
 import { SCENE_HEX, type ColorMode } from './palette'
@@ -46,6 +47,8 @@ export interface StadiumSceneData {
   readonly statuses: Uint8Array
   /** Court perimeter variant; "approved" (default) is the current look. */
   readonly courtSurround?: CourtSurround
+  /** Raised end-stand candidate (?stands=A|B|C); absent for the approved venue. */
+  readonly raised?: RaisedStandsOptions
 }
 
 export interface StadiumSceneStats {
@@ -181,6 +184,7 @@ export class StadiumScene {
       data.spec,
       quality.architectureDetail,
       data.courtSurround ?? 'approved',
+      data.raised,
     )
     this.adSurfaces = model.adSurfaces
     const parts = model.parts

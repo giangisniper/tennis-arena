@@ -16,6 +16,7 @@ import {
   type LayoutSpecInput,
 } from '../../domain/venue/layout-spec.ts'
 import { STANDARD_COURT } from '../../domain/venue/court.ts'
+import { STANDS_DESIGNS, STANDS_RAMP_START_ABS_X_M, type StandsVariant } from './stands.ts'
 import { UNOFFICIAL_DISCLAIMER } from '../../domain/venue/commercial-use.ts'
 
 /**
@@ -52,6 +53,8 @@ export interface AsheOptions {
   readonly layoutVersion?: number
   /** Bowl plan shape (default: the approved rounded rectangle). */
   readonly shape?: AsheShape
+  /** Raised end-stand design (candidate); layout version 3+ (see stands.ts). */
+  readonly stands?: StandsVariant
   readonly curveSamples?: number
   /** Build only these zones (default: all). Lets tests generate small variants of the same venue. */
   readonly includeZones?: readonly SeatZone[]
@@ -357,7 +360,12 @@ export function createArthurAsheVenue(options: AsheOptions = {}): AsheVenue {
 
   const specInput: LayoutSpecInput = {
     schemaVersion: 1,
-    layoutVersion: options.layoutVersion ?? (shape === 'octagon' ? 2 : ARTHUR_ASHE_LAYOUT_VERSION),
+    layoutVersion:
+      options.layoutVersion ??
+      (shape === 'octagon' ? 2 : ARTHUR_ASHE_LAYOUT_VERSION) +
+        (options.stands ? 2 * ('ABC'.indexOf(options.stands) + 1) : 0),
+    endLiftStartAbsXM: options.stands ? STANDS_RAMP_START_ABS_X_M : undefined,
+    endLiftEndAbsXM: options.stands ? D.curve.halfLengthM + 0.8 : undefined,
     curve: curveSpec,
     aisleM: 0.8,
     minSeatSpacingM: 0.42,
@@ -415,7 +423,19 @@ export function createArthurAsheVenue(options: AsheOptions = {}): AsheVenue {
           seatPitchM: D.upper.pitch,
         },
       ] as const
-    ).filter((band) => zones.has(band.zone)),
+    )
+      .filter((band) => zones.has(band.zone))
+      .map((band) =>
+        options.stands
+          ? {
+              ...band,
+              endLiftM:
+                STANDS_DESIGNS[options.stands].lifts[band.zone] -
+                STANDS_DESIGNS[options.stands].baseLifts[band.zone],
+              baseLiftM: STANDS_DESIGNS[options.stands].baseLifts[band.zone],
+            }
+          : band,
+      ),
     targets: isStandardDesign
       ? {
           totalSeats: 11500,

@@ -1,4 +1,5 @@
 import type { BandSpec, LayoutSpec } from '@/domain/venue/layout-spec'
+import { endLiftAt } from '@/domain/venue/lift'
 import { SEAT_CUSHION_HEIGHT_M } from './seat-world'
 
 /**
@@ -23,6 +24,12 @@ export interface TierGeometry {
   rowBack(row: number): number
   /** Tread height of a row. */
   floor(row: number): number
+  /** End-stand lift (metres) of a row at plan position x; 0 everywhere when the tier is not raised. */
+  liftAt(row: number, x: number): number
+  /** Tread height of a row at plan position x, including the end-stand lift. */
+  floorAt(row: number, x: number): number
+  /** True when this tier is raised behind the baselines. */
+  readonly raised: boolean
 }
 
 export function tierGeometries(spec: LayoutSpec): TierGeometry[] {
@@ -32,6 +39,9 @@ export function tierGeometries(spec: LayoutSpec): TierGeometry[] {
     const rowFront = (row: number): number =>
       band.firstRowOffsetM + row * band.rowDepthM - band.rowDepthM / 2
     const rowBack = (row: number): number => rowFront(row) + band.rowDepthM
+    const startAbsX = spec.endLiftStartAbsXM ?? spec.curve.halfLengthM - 3.5
+    const endAbsX = spec.endLiftEndAbsXM ?? spec.curve.halfLengthM + 0.8
+    const liftAt = (_row: number, x: number): number => endLiftAt(band, startAbsX, endAbsX, x)
     return {
       band,
       index,
@@ -44,6 +54,9 @@ export function tierGeometries(spec: LayoutSpec): TierGeometry[] {
       rowFront,
       rowBack,
       floor,
+      liftAt,
+      floorAt: (row: number, x: number): number => floor(row) + liftAt(row, x),
+      raised: band.endLiftM > 0 || band.baseLiftM > 0,
     }
   })
 }

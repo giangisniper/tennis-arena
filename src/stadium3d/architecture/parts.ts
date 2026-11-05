@@ -3,6 +3,7 @@ import type { VenueDefinition } from '@/domain/venue/definition'
 import type { LayoutSpec } from '@/domain/venue/layout-spec'
 import { MeshBuilder } from '../mesh-builder'
 import { RingSampler, ringParameters } from '../ring'
+import { HeightField, refineForLift } from './lifted'
 import { createShellShape, type ShellShape } from '../shell-shape'
 import { tierGeometries, type TierGeometry } from '../tiers'
 import type { AdSurface } from './ads'
@@ -69,6 +70,17 @@ export interface ArchPart {
 /** "approved" is the current court perimeter; "candidate" adds the court-surround backdrops (preview). */
 export type CourtSurround = 'approved' | 'candidate'
 
+/**
+ * Raised end-stand options (candidate): the court-surround wall height behind the baselines, the
+ * handrail height, and whether the backdrop foot is a stepped plinth. Absent for the approved venue.
+ */
+export interface RaisedStandsOptions {
+  readonly variant: string
+  readonly wallEndHeightM: number
+  readonly railHeightM: number
+  readonly steppedBackdrop: boolean
+}
+
 export type ArchitectureDetail = 'high' | 'medium' | 'low'
 
 /** Shared state while the architecture is built. */
@@ -114,6 +126,9 @@ export interface ArchitectureContext {
   readonly tiers: readonly TierGeometry[]
   readonly detail: ArchitectureDetail
   readonly courtSurround: CourtSurround
+  readonly raised: RaisedStandsOptions | undefined
+  /** Lifted tread heights round the ring (constant when nothing is raised). */
+  readonly heights: HeightField
   readonly parts: PartSet
   /** Advertising surfaces registered while the architecture is built. */
   readonly ads: AdSurface[]
@@ -128,6 +143,7 @@ export function createContext(
   spec: LayoutSpec,
   detail: ArchitectureDetail,
   courtSurround: CourtSurround = 'approved',
+  raised?: RaisedStandsOptions,
 ): ArchitectureContext {
   const curve = buildCurve(
     spec.curve.kind === 'chamfered_rect'
@@ -138,11 +154,18 @@ export function createContext(
   const last = tiers[tiers.length - 1]
   const shellInner = (last?.outer ?? 12) + 2.2
   const cornerSegments = detail === 'low' ? 12 : detail === 'medium' ? 18 : 24
+  const baseUs = ringParameters(curve, cornerSegments)
+  const us = raised
+    ? refineForLift(curve, baseUs, spec.endLiftStartAbsXM ?? spec.curve.halfLengthM - 3.5, 40)
+    : baseUs
+  const ring = new RingSampler(curve, us)
   return {
     venue,
     spec,
     curve,
-    ring: new RingSampler(curve, ringParameters(curve, cornerSegments)),
+    ring,
+    heights: new HeightField(ring),
+    raised,
     tiers,
     detail,
     courtSurround,

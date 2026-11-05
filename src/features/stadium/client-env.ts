@@ -1,6 +1,7 @@
 import { defaultQuality, isQualityName, type QualityName } from '@/stadium3d/quality'
 import { isWebGL2Available } from '@/stadium3d/viewport/webgl'
 import type { CourtSurround } from '@/stadium3d/architecture'
+import type { StandsVariant } from '@/venues/arthur-ashe/stands'
 import { loadStadiumData, type LayoutVariant, type StadiumData } from './load-stadium-data'
 
 /**
@@ -18,6 +19,8 @@ export interface ClientEnv {
   readonly variant: LayoutVariant
   /** ?surround=candidate previews the court-surround backdrops (never the default). */
   readonly surround: CourtSurround
+  /** ?stands=A|B|C previews a raised end-stand design (implies the court surround). */
+  readonly stands: StandsVariant | undefined
 }
 
 export type DataState =
@@ -42,6 +45,10 @@ export function readClientEnv(): ClientEnv {
       diagnostics: params.get('diag') === '1',
       variant: params.get('layout') === 'candidate' ? 'candidate' : 'approved',
       surround: params.get('surround') === 'candidate' ? 'candidate' : 'approved',
+      stands: ((): StandsVariant | undefined => {
+        const value = params.get('stands')?.toUpperCase()
+        return value === 'A' || value === 'B' || value === 'C' ? value : undefined
+      })(),
     }
   }
   return env
@@ -54,7 +61,11 @@ export function readStadiumData(): DataState {
       performance.mark('cc:load-data:start')
       data = {
         status: 'ready',
-        data: loadStadiumData(readClientEnv().variant, readClientEnv().surround),
+        data: loadStadiumData(
+          readClientEnv().variant,
+          readClientEnv().surround,
+          readClientEnv().stands,
+        ),
       }
       performance.measure('cc:load-data', 'cc:load-data:start')
     } catch (error) {

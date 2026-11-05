@@ -142,7 +142,11 @@ export function StadiumExperience() {
               sections
             </p>
           ) : null}
-          {data?.courtSurround === 'candidate' ? (
+          {data?.stands ? (
+            <span className="rounded-md border border-vip-500/60 bg-vip-500/10 px-2 py-1 text-[11px] font-semibold tracking-wider text-vip-500">
+              RAISED END STANDS {data.stands} (preview)
+            </span>
+          ) : data?.courtSurround === 'candidate' ? (
             <span className="rounded-md border border-vip-500/60 bg-vip-500/10 px-2 py-1 text-[11px] font-semibold tracking-wider text-vip-500">
               COURT SURROUND CANDIDATE (preview)
             </span>

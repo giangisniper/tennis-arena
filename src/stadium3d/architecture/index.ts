@@ -5,12 +5,18 @@ import { addBowls } from './bowls'
 import { addBoxes } from './boxes'
 import { addCourt } from './court'
 import { addCourtSurround } from './court-surround'
-import { createContext, type ArchPart, type ArchitectureDetail, type CourtSurround } from './parts'
+import {
+  createContext,
+  type ArchPart,
+  type ArchitectureDetail,
+  type CourtSurround,
+  type RaisedStandsOptions,
+} from './parts'
 import { addRoof } from './roof'
 import { addShell } from './shell'
 
 export type { AdSurface }
-export type { CourtSurround }
+export type { CourtSurround, RaisedStandsOptions }
 export type { ArchGroup, ArchPart, ArchitectureDetail, MaterialKey } from './parts'
 
 /**
@@ -30,8 +36,9 @@ export function buildArchitectureModel(
   spec: LayoutSpec,
   detail: ArchitectureDetail = 'high',
   courtSurround: CourtSurround = 'approved',
+  raised?: RaisedStandsOptions,
 ): ArchitectureModel {
-  const ctx = createContext(venue, spec, detail, courtSurround)
+  const ctx = createContext(venue, spec, detail, courtSurround, raised)
   addCourt(ctx)
   addBowls(ctx)
   addBoxes(ctx)

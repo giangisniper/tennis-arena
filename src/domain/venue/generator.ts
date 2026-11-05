@@ -1,3 +1,4 @@
+import { endLiftAt } from './lift.ts'
 import { inventoryCode, isTierInventoryCompatible, tierCode } from '../seats/enums.ts'
 import type { VenueId } from '../seats/ids.ts'
 import {
@@ -134,6 +135,16 @@ export function generateSeatLayout(input: GenerateInput): SeatLayout {
           ring,
           row,
           elevationMm,
+          liftAt:
+            band.endLiftM > 0 || band.baseLiftM > 0
+              ? (x: number) =>
+                  endLiftAt(
+                    band,
+                    spec.endLiftStartAbsXM ?? spec.curve.halfLengthM - 3.5,
+                    spec.endLiftEndAbsXM ?? spec.curve.halfLengthM + 0.8,
+                    x,
+                  )
+              : undefined,
           pitchUnits,
           frozenRows: frozen?.get(venue.sections[ordinal]!.code),
           problems,
@@ -239,14 +250,27 @@ interface PlaceRowArgs {
   readonly ring: OffsetCurve
   readonly row: number
   readonly elevationMm: number
+  /** End-stand lift in metres at plan position x (absent: no lift). */
+  readonly liftAt: ((x: number) => number) | undefined
   readonly pitchUnits: number
   readonly frozenRows: FrozenRows | undefined
   readonly problems: string[]
 }
 
 function placeRow(args: PlaceRowArgs): void {
-  const { section, acc, band, spec, ring, row, elevationMm, pitchUnits, frozenRows, problems } =
-    args
+  const {
+    section,
+    acc,
+    band,
+    spec,
+    ring,
+    row,
+    elevationMm,
+    liftAt,
+    pitchUnits,
+    frozenRows,
+    problems,
+  } = args
 
   const s0 = arcAtU(ring, section.span.u0)
   const s1 = arcAtU(ring, section.span.u1 > section.span.u0 ? section.span.u1 : section.span.u1 + 1)
@@ -287,7 +311,10 @@ function placeRow(args: PlaceRowArgs): void {
 
   for (let k = 0; k < count; k++) {
     const p = pointAtArc(ring, s0 + margin + (k + 0.5) * spacing)
-    acc.positions.push(metresToMm(p.x), elevationMm, metresToMm(p.z))
+    const y = liftAt
+      ? metresToMm(band.baseElevationM + row * band.riserM + liftAt(p.x))
+      : elevationMm
+    acc.positions.push(metresToMm(p.x), y, metresToMm(p.z))
     // The seat faces the inward normal: forward = (sin yaw, cos yaw) = (-nx, -nz).
     acc.yaw.push(radiansToAngleUnits(Math.atan2(-p.nx, -p.nz)))
     acc.pitch.push(pitchUnits)

@@ -96,6 +96,13 @@ export const BandSpecSchema = z
     seatPitchM: z.number().min(0.4).max(1.5),
     /** Fixed seats per row (boxes). When absent the count follows from the row length and pitch. */
     seatsPerRow: z.number().int().min(1).max(64).optional(),
+    /**
+     * Extra height of this band behind the baselines (see lift.ts). 0 (default) leaves the band
+     * exactly as before; the lift eases to zero through the chamfers toward the long sides.
+     */
+    endLiftM: z.number().min(0).max(12).default(0),
+    /** Uniform lift of the whole band, e.g. a courtside platform. 0 (default) = none. */
+    baseLiftM: z.number().min(0).max(5).default(0),
   })
   .strict()
   .refine((b) => b.riserM <= b.rowDepthM, {
@@ -150,6 +157,10 @@ export const LayoutSpecSchema = z
     /** First matching rule wins. */
     rules: z.array(TierRuleSchema).min(1),
     targets: DistributionTargetsSchema.optional(),
+    /** Where the end-stand lift starts easing in: |x| at which the flat long sides end (metres). */
+    endLiftStartAbsXM: z.number().min(0).max(500).optional(),
+    /** |x| at which the end-stand lift is complete (default: the end of the long sides' ramp + 4.3 m). */
+    endLiftEndAbsXM: z.number().min(0).max(500).optional(),
   })
   .strict()
 

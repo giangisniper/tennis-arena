@@ -8,3 +8,4 @@ export {
   type AsheVenue,
 } from './definition.ts'
 export { ASHE_VARIANTS, createArthurAsheVariant, type AsheVariantName } from './variants.ts'
+export { STANDS_DESIGNS, type StandsDesign, type StandsVariant, type TierLifts } from './stands.ts'
