@@ -42,28 +42,28 @@ interface Scenario {
   readonly wallEndHeightM: number | null
 }
 const SCENARIOS: Scenario[] = [
-  { key: 'approved', label: 'Approved: current stands + 0.95 m barrier', wallEndHeightM: null },
-  { key: 'surround', label: 'Rejected: 3.55 m backdrop, stands NOT raised', wallEndHeightM: 3.55 },
-  ...(['A', 'B', 'C'] as const).map((s): Scenario => ({
-    key: s,
-    stands: s,
-    label: `${s}: ${STANDS_DESIGNS[s].label}`,
-    wallEndHeightM: STANDS_DESIGNS[s].wallEndHeightM,
-  })),
+  {
+    key: 'v2',
+    label: 'V2 octagon layout as it is today (0.95 m barrier, 3 backdrop bands)',
+    wallEndHeightM: null,
+  },
+  {
+    key: 'A',
+    stands: 'A',
+    label: `${STANDS_DESIGNS.A.label}: V2 octagon + ${STANDS_DESIGNS.A.wallEndHeightM} m backdrop`,
+    wallEndHeightM: STANDS_DESIGNS.A.wallEndHeightM,
+  },
 ]
 
-function build(sc: Scenario, shape: 'rounded_rect' | 'octagon' = 'rounded_rect') {
+function build(sc: Scenario, shape: 'rounded_rect' | 'octagon' = 'octagon') {
   const v = createArthurAsheVenue({ shape, ...(sc.stands ? { stands: sc.stands } : {}) })
-  const layout =
-    sc.key === 'approved'
-      ? approvedLayout
-      : generateSeatLayout({ venue: v.venue, spec: v.spec, identityFrom: approvedLayout })
+  const layout = generateSeatLayout({ venue: v.venue, spec: v.spec, identityFrom: approvedLayout })
   const d = sc.stands ? STANDS_DESIGNS[sc.stands] : undefined
   const model = buildArchitectureModel(
     v.venue,
     v.spec,
     'high',
-    sc.key === 'approved' ? 'approved' : 'candidate',
+    sc.key === 'v2' ? 'approved' : 'candidate',
     d
       ? {
           variant: d.variant,
@@ -77,7 +77,7 @@ function build(sc: Scenario, shape: 'rounded_rect' | 'octagon' = 'rounded_rect')
 }
 
 // ---- Seat identity comparison vs the approved layout --------------------------------------------
-function identity(layout: SeatLayout) {
+function identity(layout: SeatLayout, ref: SeatLayout) {
   let codes = 0
   let ids = 0
   let rowSeat = 0
@@ -97,11 +97,11 @@ function identity(layout: SeatLayout) {
     )
       rowSeat++
     if (
-      approvedLayout.positionsMm[i * 3] !== layout.positionsMm[i * 3] ||
-      approvedLayout.positionsMm[i * 3 + 2] !== layout.positionsMm[i * 3 + 2]
+      ref.positionsMm[i * 3] !== layout.positionsMm[i * 3] ||
+      ref.positionsMm[i * 3 + 2] !== layout.positionsMm[i * 3 + 2]
     )
       planMoved++
-    const dy = (layout.positionsMm[i * 3 + 1]! - approvedLayout.positionsMm[i * 3 + 1]!) / 1000
+    const dy = (layout.positionsMm[i * 3 + 1]! - ref.positionsMm[i * 3 + 1]!) / 1000
     if (Math.abs(dy) > 0.0005) raised++
     maxLift = Math.max(maxLift, dy)
   }
@@ -134,17 +134,25 @@ function identity(layout: SeatLayout) {
 }
 
 // ---- Cross-section (x-y plane through z = 0, east end) -----------------------------------------
-const S = 17 // px per metre
-const X0 = 8
-const X1 = 54
+interface Window {
+  x0: number
+  x1: number
+  scale: number
+  yMax?: number
+  tick: number
+}
+const WIDE: Window = { x0: 8, x1: 54, scale: 17, tick: 5 }
 
-function section(sc: Scenario, ctx: ReturnType<typeof build>): string {
+function section(sc: Scenario, ctx: ReturnType<typeof build>, win: Window = WIDE): string {
+  const S = win.scale
+  const X0 = win.x0
+  const X1 = win.x1
   const { spec, venue } = ctx
   const hx = spec.curve.halfLengthM
   const deck = courtDeckHeight(spec)
   const tiers = tierGeometries(spec)
   const endX = hx
-  const yTop = Math.max(...tiers.map((t) => t.floorAt(t.rows - 1, endX + t.outer))) + 4
+  const yTop = win.yMax ?? Math.max(...tiers.map((t) => t.floorAt(t.rows - 1, endX + t.outer))) + 4
   const Y0 = -1.2
   const W = (X1 - X0) * S
   const H = (yTop - Y0) * S
@@ -332,6 +340,18 @@ function section(sc: Scenario, ctx: ReturnType<typeof build>): string {
       '#6b7390',
     )
   }
+  if (sc.wallEndHeightM !== null) {
+    // The continuous lower LED band (existing modules, same ids) at the foot of the wall.
+    poly(
+      [
+        [endX + 0.01, deck + 0.12],
+        [endX + 0.045, deck + 0.12],
+        [endX + 0.045, deck + 0.95],
+        [endX + 0.01, deck + 0.95],
+      ],
+      '#35d0ee',
+    )
+  }
   // Sightlines from representative eyes to the near baseline, the centre and the far baseline.
   const hl = venue.court.lengthM / 2
   const targets: [number, string][] = [
@@ -376,13 +396,13 @@ function section(sc: Scenario, ctx: ReturnType<typeof build>): string {
   // Court target marks and ruler.
   for (const [tx, color] of targets)
     out.push(`<circle cx="${px(tx).toFixed(1)}" cy="${py(0).toFixed(1)}" r="3" fill="${color}"/>`)
-  for (let m = Math.ceil(X0 / 5) * 5; m <= X1; m += 5) {
+  for (let m = Math.ceil(X0 / win.tick) * win.tick; m <= X1; m += win.tick) {
     line(m, Y0, m, Y0 + 0.5, '#7b86a6', 1)
     out.push(
       `<text x="${px(m)}" y="${py(Y0 + 0.9)}" fill="#9aa6c4" font-size="10" text-anchor="middle">${m}</text>`,
     )
   }
-  for (let m = 0; m <= yTop; m += 5) {
+  for (let m = 0; m <= yTop; m += win.tick) {
     out.push(`<text x="4" y="${py(m) - 2}" fill="#9aa6c4" font-size="10">${m} m</text>`)
     line(X0, m, X0 + 0.6, m, '#7b86a6', 1)
   }
@@ -475,6 +495,7 @@ function eyeView(
 
 // ---- Run ------------------------------------------------------------------------------------------
 mkdirSync(OUT, { recursive: true })
+const v2Layout = build(SCENARIOS[0]!).layout
 const report: Record<string, unknown> = {}
 const mdRows: string[] = []
 const dimensionRows: string[] = []
@@ -570,7 +591,44 @@ for (const sc of SCENARIOS) {
     pilasterSpacingM: sc.stands ? 3.4 : null,
     tiersRaised: tiers.filter((t) => t.raised).map((t) => t.band.zone),
   }
-  const id = identity(layout)
+  const id = identity(layout, v2Layout)
+  // Seat distribution by tier: counts are identical; heights are what the design changes.
+  const byTier: Record<
+    string,
+    { seats: number; meanTreadM: number; maxM: number; liftedSeats: number; maxLiftM: number }
+  > = {}
+  for (let i = 0; i < layout.seatCount; i++) {
+    const z = layout.sections[layout.sectionIndex[i]!]!.zone
+    const y = layout.positionsMm[i * 3 + 1]! / 1000
+    const dy = (layout.positionsMm[i * 3 + 1]! - v2Layout.positionsMm[i * 3 + 1]!) / 1000
+    const e = (byTier[z] ??= { seats: 0, meanTreadM: 0, maxM: 0, liftedSeats: 0, maxLiftM: 0 })
+    e.seats++
+    e.meanTreadM += y
+    e.maxM = Math.max(e.maxM, y)
+    if (dy > 0.0005) e.liftedSeats++
+    e.maxLiftM = Math.max(e.maxLiftM, dy)
+  }
+  for (const e of Object.values(byTier)) {
+    e.meanTreadM = Number((e.meanTreadM / e.seats).toFixed(2))
+    e.maxM = Number(e.maxM.toFixed(2))
+    e.maxLiftM = Number(e.maxLiftM.toFixed(2))
+  }
+  // Ring continuity: along every row, height never decreases as |x| grows (so there is no local dip).
+  let rowDips = 0
+  {
+    const groups = new Map<string, { ax: number; y: number }[]>()
+    for (let i = 0; i < layout.seatCount; i++) {
+      const sec = layout.sections[layout.sectionIndex[i]!]!
+      const key = `${sec.zone}:${layout.rowIndex[i]}`
+      const arr = groups.get(key) ?? []
+      arr.push({ ax: Math.abs(layout.positionsMm[i * 3]!), y: layout.positionsMm[i * 3 + 1]! })
+      groups.set(key, arr)
+    }
+    for (const arr of groups.values()) {
+      arr.sort((p, q) => p.ax - q.ax)
+      for (let k = 1; k < arr.length; k++) if (arr[k]!.y < arr[k - 1]!.y - 1) rowDips++
+    }
+  }
   report[sc.key] = {
     label: sc.label,
     sightlines: {
@@ -603,6 +661,8 @@ for (const sc of SCENARIOS) {
     structure: structural,
     tiers: dims,
     identity: id,
+    seatDistribution: byTier,
+    ringDipsAlongRows: rowDips,
   }
   mdRows.push(
     `| ${sc.key} | ${analytic.blocked} (${((100 * analytic.blocked) / analytic.seats).toFixed(2)}%) | ${low.blocked} | ${meshNoBoxes.blocked} | ${mesh.blocked} | ${analytic.minClearanceM.toFixed(3)} m |`,
@@ -612,6 +672,10 @@ for (const sc of SCENARIOS) {
   )
   // Cross-section and seat-eye renders.
   writeFileSync(path.join(OUT, `section-${sc.key}.svg`), section(sc, ctx))
+  writeFileSync(
+    path.join(OUT, `wall-detail-${sc.key}.svg`),
+    section(sc, ctx, { x0: 19.8, x1: 27, scale: 110, yMax: 5, tick: 1 }),
+  )
   const looks: [string, [number, number, number]][] = [
     ['centre', [0, 0.3, 0]],
     ['baseline', [hx - 9.1, 0, 0]],
@@ -647,7 +711,7 @@ console.log(md)
 
 if (args.has('--lock')) {
   const lock: Record<string, unknown> = {}
-  for (const s of ['A', 'B', 'C'] as const) {
+  for (const s of ['A'] as const) {
     for (const shape of ['rounded_rect', 'octagon'] as const) {
       const v = createArthurAsheVenue({ shape, stands: s })
       const l = generateSeatLayout({ venue: v.venue, spec: v.spec, identityFrom: approvedLayout })

@@ -96,7 +96,7 @@ test.describe('raised end-stand candidates (?stands=A|B|C)', () => {
     await expect(page.getByText(/RAISED END STANDS/)).toHaveCount(0)
   })
 
-  for (const variant of ['A', 'B', 'C']) {
+  for (const variant of ['A']) {
     test(`${variant}: labelled, all 11,588 seats, the seat panel and camera presets work`, async ({
       page,
     }) => {
@@ -104,7 +104,7 @@ test.describe('raised end-stand candidates (?stands=A|B|C)', () => {
       await expect(page.getByText(`RAISED END STANDS ${variant} (preview)`)).toBeVisible()
       const d = await page.evaluate(() => window.__courtCrowd!.diagnostics())
       expect(d.scene.seats).toBe(11_588)
-      expect(d.scene.adPanels).toBe(109)
+      expect(d.scene.adPanels).toBe(99) // 53 LED + 36 rear + 10 backdrop
       expect(d.drawCalls).toBeLessThan(260)
       await page.getByRole('textbox', { name: 'Go to a seat by code' }).fill('AAS-L01-A-14')
       await page.getByRole('button', { name: 'Go', exact: true }).click()
@@ -126,8 +126,8 @@ test.describe('raised end-stand candidates (?stands=A|B|C)', () => {
       const u = new URL(r.url())
       if (u.protocol.startsWith('http') && u.origin !== origin) external.push(r.url())
     })
-    await open(page, '&layout=candidate&stands=C')
-    await expect(page.getByText('RAISED END STANDS C (preview)')).toBeVisible()
+    await open(page, '&layout=candidate&stands=A')
+    await expect(page.getByText('RAISED END STANDS A (preview)')).toBeVisible()
     await expect(page.getByText('CANDIDATE LAYOUT (preview)')).toBeVisible()
     expect((await page.evaluate(() => window.__courtCrowd!.diagnostics())).scene.seats).toBe(11_588)
     expect(external).toEqual([])

@@ -33,7 +33,11 @@ export const BACKDROP_ROWS: readonly (readonly [number, number])[] =
 export const SURROUND_STEP_M = 0.25
 
 /** Two panel rows between 1.12 m and 0.13 m below the wall top, with a 0.1 m gap between them. */
-export function backdropRows(endHeightM: number): readonly (readonly [number, number])[] {
+export function backdropRows(
+  endHeightM: number,
+  rowCount: 1 | 2 = 2,
+): readonly (readonly [number, number])[] {
+  if (rowCount === 1) return [[1.12, endHeightM - 0.13]] // one row over the LED band
   const row = (endHeightM - 0.13 - 1.12 - 0.1) / 2
   return [
     [1.12, 1.12 + row],
@@ -230,7 +234,7 @@ function addBackdropPanels(ctx: ArchitectureContext): void {
   const deck = courtDeckHeight(spec)
   const stepped = ctx.raised?.steppedBackdrop === true
   const offset = 0.045 + (stepped ? SURROUND_STEP_M : 0)
-  const rows = backdropRows(ctx.raised?.wallEndHeightM ?? SURROUND_END_HEIGHT_M)
+  const rows = backdropRows(ctx.raised?.wallEndHeightM ?? SURROUND_END_HEIGHT_M, ctx.raised ? 1 : 2)
   const gap = 0.07
   const stands = ['E', 'W'] as const
   for (const stand of stands) {

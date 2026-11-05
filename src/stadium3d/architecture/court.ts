@@ -32,7 +32,9 @@ export function addCourt(ctx: ArchitectureContext): void {
   const deckY = courtDeckHeight(spec)
 
   // Run-off apron: the area inside the reference curve, as a fan from the centre.
-  const apron = parts.get('court', 'courtApron')
+  // The raised-stands candidate shows the US Open style green run-off round the blue court.
+  const runoff = ctx.raised ? 'courtRunoff' : 'courtApron'
+  const apron = parts.get('court', runoff)
   const edge = ring.points(0)
   for (let i = 0; i + 1 < ring.us.length; i++) {
     apron.tri([0, 0, 0], [edge.x[i]!, 0, edge.z[i]!], [edge.x[i + 1]!, 0, edge.z[i + 1]!])
@@ -42,7 +44,7 @@ export function addCourt(ctx: ArchitectureContext): void {
   const raised = tiers.find((t) => t.band.zone !== 'courtside')
   const first = tiers[0]
   const deckEnd = raised?.inner ?? (first ? first.outer + 0.2 : 2)
-  sweepRing(parts.get('court', 'courtApron'), ring, [
+  sweepRing(parts.get('court', runoff), ring, [
     [0, deckY],
     [deckEnd, deckY],
   ])

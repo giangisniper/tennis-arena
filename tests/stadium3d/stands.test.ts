@@ -21,7 +21,7 @@ beforeAll(() => {
   base = generateSeatLayout({ venue: approved.venue, spec: approved.spec })
 })
 
-const VARIANTS: StandsVariant[] = ['A', 'B', 'C']
+const VARIANTS: StandsVariant[] = ['A']
 const references = new Map<string, SeatLayout>()
 function reference(shape: 'rounded_rect' | 'octagon'): SeatLayout {
   let layout = references.get(shape)
@@ -87,6 +87,53 @@ describe.each(VARIANTS)('raised end stands %s: seat identity', (s) => {
   })
 })
 
+describe('continuous seating rings (refined A)', () => {
+  it('along every row, height never decreases with |x|: no dip near the boxes or at the corners', () => {
+    const { layout } = make('A', 'octagon')
+    const groups = new Map<string, { ax: number; y: number }[]>()
+    for (let i = 0; i < layout.seatCount; i++) {
+      const zone = layout.sections[layout.sectionIndex[i]!]!.zone
+      const key = `${zone}:${layout.rowIndex[i]}`
+      const arr = groups.get(key) ?? []
+      arr.push({ ax: Math.abs(layout.positionsMm[i * 3]!), y: layout.positionsMm[i * 3 + 1]! })
+      groups.set(key, arr)
+    }
+    for (const arr of groups.values()) {
+      arr.sort((p, q) => p.ax - q.ax)
+      for (let k = 1; k < arr.length; k++)
+        expect(arr[k]!.y).toBeGreaterThanOrEqual(arr[k - 1]!.y - 1)
+    }
+  })
+
+  it('the suite and middle levels are uniformly raised (aligned box fronts); only courtside and lower ramp up', () => {
+    const { spec } = make('A', 'octagon')
+    const tiers = tierGeometries(spec)
+    const [courtside, lower, suite, middle, upper] = tiers
+    expect(suite!.liftAt(0, 0)).toBeCloseTo(0.9, 9)
+    expect(suite!.liftAt(0, 30) - suite!.liftAt(0, 0)).toBeLessThanOrEqual(0.1 + 1e-9)
+    expect(middle!.liftAt(0, 0)).toBeCloseTo(middle!.liftAt(0, 30), 9)
+    expect(upper!.liftAt(0, 30)).toBe(0)
+    expect(courtside!.liftAt(0, 30) - courtside!.liftAt(0, 0)).toBeLessThanOrEqual(1.1 + 1e-9)
+    expect(lower!.liftAt(0, 30) - lower!.liftAt(0, 0)).toBeLessThanOrEqual(1.0 + 1e-9)
+  })
+
+  it('the backdrop has one upper row of panels over the LED band, with the same ids as row 1', () => {
+    const { venue, spec } = make('A', 'octagon')
+    const d = STANDS_DESIGNS.A
+    const model = buildArchitectureModel(venue, spec, 'high', 'candidate', {
+      variant: 'A',
+      wallEndHeightM: d.wallEndHeightM,
+      railHeightM: d.railHeightM,
+      steppedBackdrop: false,
+    })
+    const ids = model.adSurfaces.filter((a) => a.id.includes('BACKDROP')).map((a) => a.id)
+    expect(ids.length).toBe(10)
+    expect(ids.every((id) => id.includes('-R1-'))).toBe(true)
+    expect(d.wallEndHeightM).toBeCloseTo(2.35, 9)
+    expect(model.parts.some((p) => p.key === 'court:courtRunoff')).toBe(true)
+  })
+})
+
 describe('lift geometry is smooth and the tiers never collide', () => {
   it.each(VARIANTS)('%s: terraces ease in without steps, and keep their clearances', (s) => {
     const { spec } = make(s)
@@ -130,33 +177,25 @@ describe('lift geometry is smooth and the tiers never collide', () => {
 })
 
 describe('sightlines over the raised stands', () => {
-  it.each([['B'], ['C']] as const)(
-    '%s: not one seat is blocked from any of the 16 targets',
-    (s) => {
-      for (const shape of SHAPES) {
-        const { layout, spec, venue } = make(s, shape)
-        const r = analyzeSightlines(layout, spec, venue, perimeter(s), {
-          railHeightM: STANDS_DESIGNS[s].railHeightM,
-        })
-        expect(r.targets.length).toBe(16)
-        expect(r.blocked).toBe(0)
-        expect(r.minClearanceM).toBeGreaterThan(0.1)
-        // Still clear with the eyes 10 cm lower than assumed.
-        const low = analyzeSightlines(layout, spec, venue, perimeter(s), {
-          railHeightM: STANDS_DESIGNS[s].railHeightM,
-          eyeUpM: 0.6,
-        })
-        expect(low.blocked).toBe(0)
-      }
-    },
-  )
+  it.each([['A']] as const)('%s: not one seat is blocked from any of the 16 targets', (s) => {
+    for (const shape of SHAPES) {
+      const { layout, spec, venue } = make(s, shape)
+      const r = analyzeSightlines(layout, spec, venue, perimeter(s), {
+        railHeightM: STANDS_DESIGNS[s].railHeightM,
+      })
+      expect(r.targets.length).toBe(16)
+      expect(r.blocked).toBe(0)
+      expect(r.minClearanceM).toBeGreaterThan(0.1)
+      // Still clear with the eyes 10 cm lower than assumed.
+      const low = analyzeSightlines(layout, spec, venue, perimeter(s), {
+        railHeightM: STANDS_DESIGNS[s].railHeightM,
+        eyeUpM: 0.6,
+      })
+      expect(low.blocked).toBe(0)
+    }
+  })
 
-  it('A (moderate) leaves a measured residue, and the rejected 3.55 m wall alone blocks thousands', () => {
-    const a = make('A')
-    const r = analyzeSightlines(a.layout, a.spec, a.venue, perimeter('A'), {
-      railHeightM: STANDS_DESIGNS.A.railHeightM,
-    })
-    expect(r.blocked).toBe(1590)
+  it('the rejected 3.55 m wall on unraised stands blocks thousands (the problem this solves)', () => {
     const plain = analyzeSightlines(base, approved.spec, approved.venue, {
       kind: 'surround',
       endHeightM: 3.55,
@@ -164,7 +203,7 @@ describe('sightlines over the raised stands', () => {
     expect(plain.blocked).toBeGreaterThan(3000)
   })
 
-  it.each([['B'], ['C']] as const)(
+  it.each([['A']] as const)(
     '%s: the BUILT architecture (ray cast against its triangles) hides nothing at the nominal eye height',
     (s) => {
       const { layout, venue, spec } = make(s)
@@ -183,7 +222,7 @@ describe('sightlines over the raised stands', () => {
       const low = meshSightlines(layout, parts, targets, { eyeUpM: 0.6 })
       expect(low.blockedByZone.courtside).toBe(0)
       expect(low.blockedByZone.lower).toBe(0)
-      expect(low.blocked).toBeLessThan(700)
+      expect(low.blocked).toBeLessThan(900)
     },
   )
 })
@@ -213,7 +252,7 @@ describe('architecture follows the raised stands', () => {
       for (let k = 1; k < wall.positions.length; k += 3) top = Math.max(top, wall.positions[k]!)
       expect(top).toBeCloseTo(-0.05 + d.wallEndHeightM, 1)
       // Ad ids are unchanged by the raised stands (all backdrop panels present).
-      expect(model.adSurfaces.filter((a) => a.id.includes('BACKDROP')).length).toBe(20)
+      expect(model.adSurfaces.filter((a) => a.id.includes('BACKDROP')).length).toBe(10)
       // Handrails are below the seated eye line.
       const rails = model.parts.find((p) => p.key === 'bowl:rail')
       expect(rails).toBeDefined()

@@ -1,38 +1,14 @@
 {
   "A-rounded_rect": {
-    "hash": "0954832498c393e0b72cc20b45025c5baa5b89b4f24509c7fd3b63a253135e28",
+    "hash": "e77395926dacd06bac652409df500f5b11dccaedd048a96c73ac05947a11a79d",
     "identityHash": "16a89e86cf93a9c90dd8e6bd924e05d688aa143324b87a17ecff6e22db4136ea",
     "seatCount": 11588,
     "layoutVersion": 3
   },
   "A-octagon": {
-    "hash": "176d579a4cfe5f33359866a647fb0aeca444d6891a0f91f1d857674d5cacf0a2",
+    "hash": "6ffe98c7e3f4b8a7b28f34dfef55b93989e955b39c435fcf0e227e2799a92855",
     "identityHash": "16a89e86cf93a9c90dd8e6bd924e05d688aa143324b87a17ecff6e22db4136ea",
     "seatCount": 11588,
     "layoutVersion": 4
-  },
-  "B-rounded_rect": {
-    "hash": "c265922fb5fe40a76a1b4bb6cda60f4ee35b2d1ee84b6903d2b9ba8c34fd7543",
-    "identityHash": "16a89e86cf93a9c90dd8e6bd924e05d688aa143324b87a17ecff6e22db4136ea",
-    "seatCount": 11588,
-    "layoutVersion": 5
-  },
-  "B-octagon": {
-    "hash": "5a21e5c5c2c1135e2871a548a3412a1b83275c4a97c56b8f8c93e1a14ee5c8b9",
-    "identityHash": "16a89e86cf93a9c90dd8e6bd924e05d688aa143324b87a17ecff6e22db4136ea",
-    "seatCount": 11588,
-    "layoutVersion": 6
-  },
-  "C-rounded_rect": {
-    "hash": "cb40992e7a8a1b8b04f458eb65d44ffa96ac994259257081c9a12ac8ca1841f2",
-    "identityHash": "16a89e86cf93a9c90dd8e6bd924e05d688aa143324b87a17ecff6e22db4136ea",
-    "seatCount": 11588,
-    "layoutVersion": 7
-  },
-  "C-octagon": {
-    "hash": "ff3528ffc0d9af10aecb495ca29d50adff9f3d9acd06ebe3ba0364a74f1661b3",
-    "identityHash": "16a89e86cf93a9c90dd8e6bd924e05d688aa143324b87a17ecff6e22db4136ea",
-    "seatCount": 11588,
-    "layoutVersion": 8
   }
 }

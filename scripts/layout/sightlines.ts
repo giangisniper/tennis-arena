@@ -43,7 +43,7 @@ const scenarios: Scenario[] = [
     shape: 'rounded_rect',
     perimeter: { kind: 'surround', endHeightM: 3.55 },
   },
-  ...(['A', 'B', 'C'] as const).flatMap((s): Scenario[] => [
+  ...(['A'] as const).flatMap((s): Scenario[] => [
     {
       key: `${s}-round`,
       label: `${s}: ${STANDS_DESIGNS[s].label} (rounded-rectangle bowl)`,

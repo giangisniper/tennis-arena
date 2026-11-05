@@ -1,27 +1,25 @@
-# ADR 0011: Raised end stands (candidate)
+# ADR 0011: Refined raised end stands (candidate)
 
-Status: Proposed. Awaiting founder approval; the approved layout and the court-surround candidate are
-unchanged.
+Status: Proposed. Awaiting founder approval; the approved layout, V2 and the court-surround candidate
+are unchanged.
 
 ## Context
 
-The tall baseline backdrop is the intended look, but a 3.55 m wall in front of the current stands blocks
-the court for 1,072 seats (3,748 under the stricter 16-target test). Lowering the wall was rejected:
-professional venues raise the stands behind the backdrop.
+A 3.55 m backdrop in front of the current stands blocks the court for the seats behind it. Three raised
+designs (A, B, C) were previewed; the founders chose A as the starting point and asked for a smaller
+backdrop, less lift and regular seating rings.
 
 ## Decision
 
-Add three opt-in designs (`?stands=A|B|C`): the M1 generator lifts seats vertically along one shared
-smoothstep ramp (zero before |x| = 10 m, full at the flat ends), per tier, re-anchored on the approved
-layout with `identityFrom` so every seat code, UUID, section, tier and inventory is identical and the
-identity hash is unchanged; the geometry hash changes and has its own lock. The renderer builds terraces,
-risers, tier walls, decks, aisles, rails, box fronts, pilasters and (in C) a stepped plinth from the same
-lift function. Handrails are 0.85 m. The upper bowl, shell and roof are untouched.
+One candidate, `?stands=A`: a 2.35 m backdrop (lower LED band + one row of panels, ids `-R1-` kept);
+vertical-only seat lift (uniform 0.9-1.0 m for courtside, lower, suite and middle, plus 1.1 / 1.0 / 0.1 m
+ramping up behind the baselines for courtside, lower, suite) via the M1 generator and `identityFrom`, so
+codes, UUIDs, sections, tiers, inventory and the identity hash are unchanged; handrails 0.85 m; green
+run-off. The upper bowl, shell and roof are untouched. B and C are removed.
 
 ## Consequences
 
-- B and C leave no seat without a view of any of 16 targets (analytic and ray cast against the built
-  mesh); A leaves 13.7%.
-- The raised suites reduce the upper bowl's view over the suite boxes; the boxes' height is adjusted
-  locally, and the remainder is documented (B 1,948, C 846 upper seats, approved 393).
-- Recommendation: C. On approval: make it the default, delete the others and the switch, re-lock.
+- 0 of 11,588 seats lose any of 16 court targets (analytic and ray cast), 0.191 m clearance.
+- Rows never dip along the ring; suite and middle levels are a uniform translation.
+- The upper bowl loses part of its view over the suite box roof lines (387 to 1,254 seats, counting the boxes).
+- On approval: make it the default, remove the switch, re-lock.

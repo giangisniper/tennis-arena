@@ -50,6 +50,7 @@ export const SCENE_HEX = {
   adBackdropGlow: '#232d45',
   courtSurface: '#2b6fd1',
   courtApron: '#143c78',
+  courtRunoff: '#2f7a5c',
   courtLine: '#f4f7fc',
   net: '#10192e',
   netTape: '#f4f7fc',

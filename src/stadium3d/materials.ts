@@ -48,6 +48,7 @@ export function createArchitectureMaterials(): Record<MaterialKey, Material> {
   return {
     courtSurface,
     courtApron: lit(SCENE_HEX.courtApron, 0.7),
+    courtRunoff: lit(SCENE_HEX.courtRunoff, 0.7),
     courtLine,
     net: lit(SCENE_HEX.net, 1),
     netTape: glow(SCENE_HEX.netTape, 0.9),

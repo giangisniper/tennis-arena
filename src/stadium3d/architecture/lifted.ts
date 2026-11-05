@@ -132,7 +132,7 @@ export function refineForLift(
     const u1 = us[k + 1]!
     out.push(u0)
     // Parallel offsets keep a corner's own subdivision; only the straight runs need extra samples.
-    const offsets = curve.parallel ? [0] : [0, maxOffset / 2, maxOffset]
+    const offsets = [0] // the ramp is gentle, so chords at the reference curve are accurate at every offset
     const xs = offsets.flatMap((o) => [frameAtU(curve, u0, o).x, frameAtU(curve, u1, o).x])
     const reach = Math.max(...xs.map(Math.abs))
     if (reach <= rampStartAbsX) continue

@@ -28,7 +28,7 @@ const CELL = 2
 
 function isSightOccluder(part: ArchPart): boolean {
   if (part.group === 'roof' || part.group === 'shell') return false
-  if (part.material === 'courtApron') return false
+  if (part.material === 'courtApron' || part.material === 'courtRunoff') return false
   if (part.group === 'court' && part.material === 'structure') return false // the umpire chair: part of play
   if (part.group === 'bowl' && part.material === 'rail') return true
   return part.occluder

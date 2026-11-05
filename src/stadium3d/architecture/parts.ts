@@ -14,6 +14,7 @@ export type ArchGroup = 'court' | 'bowl' | 'boxes' | 'shell' | 'roof'
 export type MaterialKey =
   | 'courtSurface'
   | 'courtApron'
+  | 'courtRunoff'
   | 'courtLine'
   | 'net'
   | 'netTape'
@@ -44,6 +45,7 @@ export type MaterialKey =
 /** Architecture that hides seats behind it. Rails, trims, lights and the roof do not. */
 const OCCLUDING: ReadonlySet<MaterialKey> = new Set([
   'courtApron',
+  'courtRunoff',
   'tread',
   'riser',
   'aisle',

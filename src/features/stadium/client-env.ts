@@ -47,7 +47,7 @@ export function readClientEnv(): ClientEnv {
       surround: params.get('surround') === 'candidate' ? 'candidate' : 'approved',
       stands: ((): StandsVariant | undefined => {
         const value = params.get('stands')?.toUpperCase()
-        return value === 'A' || value === 'B' || value === 'C' ? value : undefined
+        return value === 'A' ? value : undefined
       })(),
     }
   }

@@ -1,5 +1,5 @@
 /**
- * Raised end-stand designs (CANDIDATES) for the seating behind both baselines.
+ * Raised end-stand design (CANDIDATE, founder-selected starting point A, refined) for the seating behind both baselines.
  *
  * A tall court backdrop is only credible if the spectators behind it sit high enough to see over
  * it. Each design raises the stands behind the baselines by a per-tier lift (metres, vertical only:
@@ -11,7 +11,7 @@
  *   gap below the middle level 2.2 + middle - suite >= 1.1 m
  *   gap below the upper level  3.0 - middle         >= 1.3 m   (upper lift is 0)
  */
-export type StandsVariant = 'A' | 'B' | 'C'
+export type StandsVariant = 'A'
 
 export interface TierLifts {
   readonly courtside: number
@@ -40,38 +40,18 @@ export interface StandsDesign {
 /** |x| at which the end-stand lift starts (it is complete at the flat ends, |x| = 21.8). A long ramp keeps rows' lateral slope gentle round the corners. */
 export const STANDS_RAMP_START_ABS_X_M = 10
 
-const BASE_LIFTS: TierLifts = { courtside: 0.5, lower: 0.15, suite: 0, middle: 0, upper: 0 }
+const BASE_LIFTS: TierLifts = { courtside: 1.0, lower: 0.9, suite: 0.9, middle: 0.9, upper: 0 }
 
 export const STANDS_DESIGNS: Readonly<Record<StandsVariant, StandsDesign>> = {
   A: {
     variant: 'A',
-    label: 'Moderate raised end stands',
-    summary: 'The lowest end rows are lifted about 2.2 m; the 3.55 m backdrop is kept.',
-    lifts: { courtside: 2.7, lower: 2.2, suite: 1.4, middle: 0.7, upper: 0 },
-    wallEndHeightM: 3.55,
-    baseLifts: BASE_LIFTS,
-    railHeightM: 0.85,
-    steppedBackdrop: false,
-  },
-  B: {
-    variant: 'B',
-    label: 'Fully integrated elevated lower bowl',
+    label: 'Refined raised end stands',
     summary:
-      'Courtside and lower bowl behind both baselines are raised to clear the full backdrop.',
-    lifts: { courtside: 3.1, lower: 3.55, suite: 2.55, middle: 1.6, upper: 0 },
-    wallEndHeightM: 3.55,
+      'A 2.35 m backdrop (one row of sponsor panels over the LED band) with the lowest end rows lifted about 1.9 m.',
+    lifts: { courtside: 2.1, lower: 1.9, suite: 1.0, middle: 0.9, upper: 0 },
+    wallEndHeightM: 2.35,
     baseLifts: BASE_LIFTS,
     railHeightM: 0.85,
     steppedBackdrop: false,
-  },
-  C: {
-    variant: 'C',
-    label: 'Stepped hybrid',
-    summary: 'A slightly lower backdrop with a stepped plinth and progressively raised seating.',
-    lifts: { courtside: 2.6, lower: 3.0, suite: 2.0, middle: 1.1, upper: 0 },
-    wallEndHeightM: 3.1,
-    baseLifts: BASE_LIFTS,
-    railHeightM: 0.85,
-    steppedBackdrop: true,
   },
 }
